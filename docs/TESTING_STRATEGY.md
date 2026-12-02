@@ -1,0 +1,41 @@
+# Testing Strategy
+
+## 1. Commands
+
+| What | Command | Where |
+|---|---|---|
+| PHP unit + integration + API | `vendor/bin/phpunit` (or `composer test`) | repo root |
+| Coding standard | `composer cs-check` (`cs-fix` to auto-fix) | repo root |
+| Static analysis (level 8) | `composer stan` | repo root |
+| All PHP checks | `composer check` | repo root |
+| Frontend lint / types / tests / build | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | `frontend/` |
+| Secrets check | `bash scripts/ci/check-no-secrets.sh` | repo root |
+| Migrations | `composer migrate`, `composer migrate:rollback`, `composer migrate:status` | repo root |
+
+CI (`.github/workflows/ci.yml`) runs all of the above on every push/PR, with MySQL 8.4 and the same least-privilege user script as local dev.
+
+## 2. Test database
+
+- `test` connection → `ecommerce_core_test` (migrator account, because fixtures need DDL).
+- `tests/bootstrap.php` builds the schema from `config/Migrations` via `Migrator`, rebuilding when migrations change.
+- Never point tests at a development or production database.
+
+## 3. Test layers
+
+| Layer | Purpose | Phase 01 examples |
+|---|---|---|
+| Unit | Pure logic, no I/O | EnvironmentGuard, RequestIdMiddleware, ApiErrorMapper, RedactingJsonFormatter, HealthCheckService, ViteHelper |
+| Integration | Real DB / framework wiring | DatabaseHealthCheck (good and bad credentials), IdempotencyKeysSchema (columns, indexes, unique constraint) |
+| API | Full HTTP stack via `IntegrationTestTrait` | HealthController (envelope, 200/503/404/405, request id, CSRF exemption, debug on/off, no leakage), SpaController |
+| Frontend unit/component | Vitest + Testing Library | API client (envelope, errors, network, invalid JSON), SystemStatusPage (loading, ready, degraded, error + retry, empty) |
+| Migration | migrate → rollback → migrate | CI step on core DB; manual record in the phase log |
+| Authorization | Every protected endpoint: allowed + denied roles | From Phase 03 |
+| **Tenant isolation** | Two tenants minimum: no cross-tenant reads/writes via API, cache, files, jobs, logs | From Phase 02; mandatory before a phase touching tenant data is complete |
+
+## 4. Rules
+
+- Each phase adds tests for its own acceptance criteria; existing tests must keep passing.
+- Bugs get a failing test first.
+- Mock external services at the adapter boundary only; never call real payment/tax/shipping APIs in CI.
+- Use the DI container's `mockService()` for service fakes in API tests.
+- No coverage driver is installed locally (no xdebug/pcov). Coverage reporting is optional and can be added in CI later.

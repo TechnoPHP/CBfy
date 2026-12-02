@@ -1,0 +1,134 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PHP_VERSION: '8.4'
+  NODE_VERSION: '24'
+
+jobs:
+  secrets:
+    name: Secrets check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/ci/check-no-secrets.sh
+
+  php-quality:
+    name: PHP coding standard & static analysis
+    runs-on: ubuntu-24.04
+    env:
+      APP_NAME: ecommerce
+      APP_ENV: test
+      SECURITY_SALT: ci-only-salt-0123456789abcdef0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, intl, pdo_mysql, sodium
+          coverage: none
+          tools: cs2pr
+      - uses: ramsey/composer-install@v3
+      - name: PHP CodeSniffer
+        run: vendor/bin/phpcs --report=checkstyle src tests config/Migrations | cs2pr
+      - name: PHPStan (level 8)
+        if: always()
+        run: composer stan
+
+  frontend:
+    name: Frontend lint, typecheck, tests, build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: webroot/build
+          retention-days: 7
+
+  backend:
+    name: Backend tests (MySQL 8.4)
+    runs-on: ubuntu-24.04
+    needs: frontend
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-only
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-root-only"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      APP_NAME: ecommerce
+      APP_ENV: test
+      DEBUG: 'true'
+      SECURITY_SALT: ci-only-salt-0123456789abcdef0123456789abcdef
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: ecommerce_core_dev
+      DB_USERNAME: ecom_app
+      DB_PASSWORD: ci-app-pw
+      DB_MIGRATOR_USERNAME: ecom_migrator
+      DB_MIGRATOR_PASSWORD: ci-migrator-pw
+      DB_TEST_DATABASE: ecommerce_core_test
+      DB_TEST_USERNAME: ecom_migrator
+      DB_TEST_PASSWORD: ci-migrator-pw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, intl, pdo_mysql, sodium
+          ini-values: zend.assertions=1
+          coverage: none
+      - uses: ramsey/composer-install@v3
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-build
+          path: webroot/build
+      - name: Create databases and least-privilege users (same script as local dev)
+        run: |
+          # Users are created for host 'localhost' by the script; CI connects over TCP from the
+          # runner, so create them for '%' instead. Grants are otherwise identical.
+          sed "s/'@'localhost'/'@'%'/g; s/''@''localhost''/''@''%''/g" scripts/sql/phase01_create_core_databases.sql > /tmp/setup.sql
+          mysql -h 127.0.0.1 -uroot -pci-root-only \
+            -e "SET @app_pw='${DB_PASSWORD}'; SET @mig_pw='${DB_MIGRATOR_PASSWORD}'; SOURCE /tmp/setup.sql;"
+      - name: Migrations - migrate, rollback, migrate (core DB, migrator account)
+        run: |
+          composer migrate
+          composer migrate:rollback
+          composer migrate
+          composer migrate:status
+      - name: Runtime user cannot change schema
+        run: |
+          if mysql -h 127.0.0.1 -uecom_app -p"${DB_PASSWORD}" ecommerce_core_dev -e "CREATE TABLE should_fail (id INT)"; then
+            echo "Runtime user was able to run DDL"; exit 1
+          fi
+      - name: PHPUnit
+        run: vendor/bin/phpunit

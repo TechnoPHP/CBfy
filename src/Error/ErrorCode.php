@@ -1,0 +1,49 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Error;
+
+/**
+ * Stable, machine-readable API error codes (documented in docs/API_STANDARDS.md).
+ *
+ * Clients branch on these codes, never on message text. Add new codes here and in
+ * the docs; never rename or reuse an existing code.
+ */
+final class ErrorCode
+{
+    public const BAD_REQUEST = 'BAD_REQUEST';
+    public const UNAUTHENTICATED = 'UNAUTHENTICATED';
+    public const FORBIDDEN = 'FORBIDDEN';
+    public const NOT_FOUND = 'NOT_FOUND';
+    public const METHOD_NOT_ALLOWED = 'METHOD_NOT_ALLOWED';
+    public const CONFLICT = 'CONFLICT';
+    public const VALIDATION_FAILED = 'VALIDATION_FAILED';
+    public const RATE_LIMITED = 'RATE_LIMITED';
+    public const REQUEST_ERROR = 'REQUEST_ERROR';
+    public const INTERNAL_ERROR = 'INTERNAL_ERROR';
+    public const SERVICE_UNAVAILABLE = 'SERVICE_UNAVAILABLE';
+
+    /**
+     * Default code and client-safe message for an HTTP status.
+     *
+     * @param int $status HTTP status code.
+     * @return array{0: string, 1: string}
+     */
+    public static function forStatus(int $status): array
+    {
+        return match ($status) {
+            400 => [self::BAD_REQUEST, 'The request is invalid.'],
+            401 => [self::UNAUTHENTICATED, 'Authentication is required.'],
+            403 => [self::FORBIDDEN, 'You do not have permission to perform this action.'],
+            404 => [self::NOT_FOUND, 'The requested resource was not found.'],
+            405 => [self::METHOD_NOT_ALLOWED, 'This HTTP method is not allowed for this resource.'],
+            409 => [self::CONFLICT, 'The request conflicts with the current state of the resource.'],
+            422 => [self::VALIDATION_FAILED, 'The submitted data is invalid.'],
+            429 => [self::RATE_LIMITED, 'Too many requests. Please retry later.'],
+            503 => [self::SERVICE_UNAVAILABLE, 'The service is temporarily unavailable.'],
+            default => $status >= 400 && $status < 500
+                ? [self::REQUEST_ERROR, 'The request could not be processed.']
+                : [self::INTERNAL_ERROR, 'An internal error occurred.'],
+        };
+    }
+}
