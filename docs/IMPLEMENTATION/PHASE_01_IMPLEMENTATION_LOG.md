@@ -115,3 +115,10 @@ Completion report: `PHASE_01_RECORD.md`. Tracker: Phase 01 = **Awaiting review**
 - Verified via Apache: `/api/v1/health/live` 200; `/api/v1/health/ready` 200 (database ok); `/admin/system` 200 with built assets; asset 200.
 - Exposure check: `/.env`, `/config/.env`, `/vendor/autoload.php`, `/logs/error.log`, `/composer.json` → 404; `/../config/.env` and encoded traversal → 400; no `.env` content returned.
 - Other vhosts after start: `enrollnow.local` 200, `localhost` 200, `ecom.local` 301 (that app's own redirect; not changed by this work).
+
+## Step 18 — First CI run on GitHub (run 46890447630, commit 2031b86)
+- User pushed `main` to `origin` (TechnoPHP/CBfy); `origin/main` = `2031b86`.
+- Results: Secrets check ✔ · PHP coding standard & static analysis ✔ · Frontend lint/typecheck/tests/build ✔ · **Backend tests ✘**: failed at "Migrations - migrate, rollback, migrate" with exit code 126. DB creation step before it passed; PHPUnit didn't run.
+- Cause: `bin/cake` was committed as mode 100644. Git on Windows has `core.filemode=false`, so the skeleton's executable bit was lost; Linux runners can't execute `bin/cake` (used by `composer migrate`). Not visible locally because Windows ignores the bit.
+- Fix: `git update-index --chmod=+x bin/cake scripts/ci/check-no-secrets.sh` → 100755.
+- Also reported: GitHub warns that actions/checkout@v4, actions/cache, actions/download-artifact@v4 target the deprecated Node 20 runtime. Left for Dependabot's github-actions update (enabled) rather than guessing version tags.
