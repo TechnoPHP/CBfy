@@ -40,7 +40,7 @@ jobs:
           extensions: mbstring, intl, pdo_mysql, sodium
           coverage: none
           tools: cs2pr
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
       - name: PHP CodeSniffer
         run: vendor/bin/phpcs --report=checkstyle src tests config/Migrations | cs2pr
       - name: PHPStan (level 8)
@@ -107,7 +107,7 @@ jobs:
           extensions: mbstring, intl, pdo_mysql, sodium
           ini-values: zend.assertions=1
           coverage: none
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
       - uses: actions/download-artifact@v4
         with:
           name: frontend-build
