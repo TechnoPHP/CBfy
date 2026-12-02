@@ -112,7 +112,7 @@ PHP test files:
 
 ## 8. Outstanding issues, limitations, deferred items
 
-1. **Nothing is committed yet.** Git is initialised on `main` with no commits; the user decides when to commit.
+1. Committed as `a5f8ac6` on `main` (initial commit); not yet pushed to `origin` (TechnoPHP/CBfy).
 2. Apache vhost/hosts entry not installed (see §7).
 3. CI not yet run on GitHub (no remote).
 4. Readiness only checks the core DB. Tenant registry and queue checks will be added with those features.

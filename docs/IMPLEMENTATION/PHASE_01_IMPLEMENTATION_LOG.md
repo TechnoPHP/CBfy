@@ -101,3 +101,8 @@ Running record, appended after each step. Plan: `PHASE_01_PLAN.md`. Inspection: 
 ## Step 15 — Final verification (all green)
 `composer check` (PHPCS clean, PHPStan no errors, PHPUnit 58/186 OK) · oxlint OK · tsc OK · Vitest 9/9 · build OK · secrets check OK · 192 files staged-able, no `.env`/`app_local.php`/build/node_modules tracked.
 Completion report: `PHASE_01_RECORD.md`. Tracker: Phase 01 = **Awaiting review**. **Nothing committed** (awaiting user instruction). **Phase 02 not started.**
+
+## Step 16 — Initial commit (user request)
+- Remote `origin` = `https://github.com/TechnoPHP/CBfy.git` (set by user); `git ls-remote` showed it empty.
+- Staged 193 files; secrets check passed on the staged set; no `.env`, `app_local.php`, `webroot/build`, `node_modules`, `logs/`, `tmp/` staged; `.env.example` holds only placeholders.
+- Commit `a5f8ac6` on `main`: "Phase 01: ecommerce foundation and repository architecture". **Not pushed** (waiting for user confirmation).
