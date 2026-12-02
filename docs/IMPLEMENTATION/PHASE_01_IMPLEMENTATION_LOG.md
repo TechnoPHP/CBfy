@@ -106,3 +106,12 @@ Completion report: `PHASE_01_RECORD.md`. Tracker: Phase 01 = **Awaiting review**
 - Remote `origin` = `https://github.com/TechnoPHP/CBfy.git` (set by user); `git ls-remote` showed it empty.
 - Staged 193 files; secrets check passed on the staged set; no `.env`, `app_local.php`, `webroot/build`, `node_modules`, `logs/`, `tmp/` staged; `.env.example` holds only placeholders.
 - Commit `a5f8ac6` on `main`: "Phase 01: ecommerce foundation and repository architecture". **Not pushed** (waiting for user confirmation).
+
+## Step 17 — Apache vhost `shopify.local` installed (user request)
+- Apache services (`Apache2.4`, `Apache_php7`, `Apache_php8`) were all stopped, so no other site was interrupted. `Apache_php8` service args: `-D php8`.
+- Backed up `conf/extra/httpd-vhosts.conf` → `httpd-vhosts.conf.bak-2026-12-02-shopify`, appended `deploy/apache/shopify.local.conf`.
+- `httpd -t -D php8` → Syntax OK (pre-existing `NameVirtualHost` deprecation warning, unrelated). `httpd -S` lists `namevhost shopify.local`.
+- Session not elevated, so the user ran the admin steps: hosts entry `127.0.0.1 shopify.local`, `Start-Service Apache_php8` (now Running).
+- Verified via Apache: `/api/v1/health/live` 200; `/api/v1/health/ready` 200 (database ok); `/admin/system` 200 with built assets; asset 200.
+- Exposure check: `/.env`, `/config/.env`, `/vendor/autoload.php`, `/logs/error.log`, `/composer.json` → 404; `/../config/.env` and encoded traversal → 400; no `.env` content returned.
+- Other vhosts after start: `enrollnow.local` 200, `localhost` 200, `ecom.local` 301 (that app's own redirect; not changed by this work).

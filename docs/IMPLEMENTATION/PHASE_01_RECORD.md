@@ -102,7 +102,7 @@ PHP test files:
 
 | Criterion | Status |
 |---|---|
-| Application starts in local development | ✔ via `bin/cake server`. Apache vhost `shopify.local` prepared but **not installed** (needs a hosts-file edit with admin rights and an Apache restart that affects other sites) |
+| Application starts in local development | ✔ via `bin/cake server` and Apache at http://shopify.local (vhost installed, health ready 200) |
 | Frontend build succeeds | ✔ |
 | DB connection works using environment configuration | ✔ readiness 200 and integration tests |
 | Migrations run and roll back in a dev DB | ✔ |
@@ -113,7 +113,7 @@ PHP test files:
 ## 8. Outstanding issues, limitations, deferred items
 
 1. Committed as `a5f8ac6` on `main` (initial commit); not yet pushed to `origin` (TechnoPHP/CBfy).
-2. Apache vhost/hosts entry not installed (see §7).
+2. Apache vhost `shopify.local` installed and verified (log step 17).
 3. CI not yet run on GitHub (no remote).
 4. Readiness only checks the core DB. Tenant registry and queue checks will be added with those features.
 5. Not yet implemented, by design:
