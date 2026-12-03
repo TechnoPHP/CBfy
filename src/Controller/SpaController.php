@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Tenancy\TenantContextHolder;
 use Cake\Controller\Controller;
 use Cake\Event\EventInterface;
 
@@ -34,10 +35,12 @@ class SpaController extends Controller
     public function admin(): void
     {
         $this->request->allowMethod(['get', 'head']);
+        // Store admin exists only on a store host (404 on the platform host).
+        $tenant = TenantContextHolder::require();
         $this->response = $this->response
             ->withHeader('X-Frame-Options', 'DENY')
             ->withHeader('X-Content-Type-Options', 'nosniff')
             ->withHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $this->set('title', 'Store admin');
+        $this->set('title', ($tenant->displayName ?? 'Store') . ' admin');
     }
 }

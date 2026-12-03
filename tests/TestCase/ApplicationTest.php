@@ -17,8 +17,8 @@ declare(strict_types=1);
 namespace App\Test\TestCase;
 
 use App\Application;
-use App\Middleware\HostHeaderMiddleware;
 use App\Middleware\RequestIdMiddleware;
+use App\Middleware\TenantResolutionMiddleware;
 use Cake\Core\Configure;
 use Cake\Error\Middleware\ErrorHandlerMiddleware;
 use Cake\Http\Middleware\BodyParserMiddleware;
@@ -82,7 +82,7 @@ class ApplicationTest extends TestCase
         $expected = [
             RequestIdMiddleware::class,
             ErrorHandlerMiddleware::class,
-            HostHeaderMiddleware::class,
+            TenantResolutionMiddleware::class,
             AssetMiddleware::class,
             BodyParserMiddleware::class,
             RoutingMiddleware::class,

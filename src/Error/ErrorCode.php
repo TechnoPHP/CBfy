@@ -23,6 +23,16 @@ final class ErrorCode
     public const INTERNAL_ERROR = 'INTERNAL_ERROR';
     public const SERVICE_UNAVAILABLE = 'SERVICE_UNAVAILABLE';
 
+    // Phase 02: tenancy and signed internal APIs.
+    /** 404: no active store at this host (unknown, inactive domain, or terminated). */
+    public const TENANT_NOT_FOUND = 'TENANT_NOT_FOUND';
+    /** 503: store is being provisioned, is in an error state, or its database is unreachable. */
+    public const TENANT_UNAVAILABLE = 'TENANT_UNAVAILABLE';
+    /** 503: store is suspended. */
+    public const TENANT_SUSPENDED = 'TENANT_SUSPENDED';
+    /** 401: missing, invalid, expired or replayed request signature (internal APIs). */
+    public const INVALID_SIGNATURE = 'INVALID_SIGNATURE';
+
     /**
      * Default code and client-safe message for an HTTP status.
      *

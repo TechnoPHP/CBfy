@@ -4,9 +4,9 @@
 
 | Database | Purpose | Status |
 |---|---|---|
-| `ecommerce_core_dev` / `_test` (core) | Platform-level, **non-tenant** data owned by the ecommerce app (idempotency for platform calls; later: tenant migration bookkeeping, job metadata) | **Implemented** (Phase 01) |
-| `ecommerce_tenant_*` (one per tenant) | All tenant business data | **Planned** (Phase 02+) |
-| Onboarding `master` registry | Tenant registry, owned by the SaaS Onboarding app | External, read through a trusted interface only (Phase 02) |
+| `ecommerce_core_dev` / `_test` (core) | Platform-level, **non-tenant** data owned by the ecommerce app: idempotency/nonces, local tenant registry copy (`tenants`, `tenant_domains`) | **Implemented** (Phases 01–02) |
+| `tnt_<websitename>[_N]` (one per tenant) | All tenant business data. Created by the Onboarding app (dev: `bin/cake tenant provision-dev`); schema from `config/Migrations/Tenant` | **Implemented** (Phase 02: databases, accounts, migration runner; no business tables yet) |
+| Onboarding `master` registry | Tenant lifecycle, owned by the SaaS Onboarding app | External; pushes signed state to ecommerce ([REGISTRY_CONTRACT.md](REGISTRY_CONTRACT.md)) |
 
 Never put tenant business records in the core database.
 
@@ -16,9 +16,11 @@ Never put tenant business records in the core database.
 |---|---|---|
 | `ecom_app` | SELECT/INSERT/UPDATE/DELETE on core dev DB | Runtime (`default` connection) |
 | `ecom_migrator` | DDL + DML on core dev and test DBs; no GRANT OPTION, no global privileges | `composer migrate*` (`migrator` connection), PHPUnit fixtures (`test`) |
-| Tenant `*_app` / `*_migrator` | Same split per tenant DB | Planned (Phase 02) |
+| Tenant `<db>_app` | SELECT/INSERT/UPDATE/DELETE on its own `tnt_*` DB only | Runtime `tenant` connection (TenantConnectionManager) |
+| Tenant `<db>_mig` | DML + CREATE/ALTER/DROP/INDEX/REFERENCES/VIEW/LOCK on its own DB | `bin/cake tenant migrate` (temporary `tenant_migrator` connection) |
+| `ecom_provisioner` (**dev/test only**) | `CREATE USER` + ALL on `tnt\_%`.* WITH GRANT OPTION | `bin/cake tenant provision-dev`, PHPUnit test tenants. Must not exist in production. |
 
-Setup: `scripts/sql/phase01_create_core_databases.sql` (passwords passed as session variables, not stored in the file). CI verifies the runtime user **cannot** run DDL.
+Setup: `scripts/sql/phase01_create_core_databases.sql` and (dev/test) `scripts/sql/phase02_create_tenant_provisioner.sql` (passwords passed as session variables, not stored in the files). CI verifies the core runtime user **cannot** run DDL; PHPUnit verifies a tenant runtime user cannot run DDL or reach another tenant's DB. Tenant GRANT statements escape `_` (a wildcard in MySQL grant DB names).
 
 ## 3. Conventions
 
@@ -34,7 +36,7 @@ Setup: `scripts/sql/phase01_create_core_databases.sql` (passwords passed as sess
 
 - Core: `config/Migrations/`, run with `composer migrate` (migrator account).
   `composer migrate:rollback`, `composer migrate:status`.
-- Tenant: `config/Migrations/Tenant/` (empty until Phase 02), run per tenant with that tenant's migrator connection.
+- Tenant: `config/Migrations/Tenant/` (no migrations yet), run per tenant with that tenant's migrator account: `bin/cake tenant migrate --tenant <uuid>` or `--all`.
 - File name `YYYYMMDDHHMMSS_VerbNoun.php`; prefer reversible `change()`; irreversible migrations must say so in their docblock.
 - Every migration is run → rolled back → run again before merge (CI does this for core).
 - Review generated SQL before production; never edit an applied migration, add a new one.
@@ -60,3 +62,34 @@ Platform-level idempotency (e.g. retried server-to-server calls from the Onboard
 
 Indexes: PK `id`; unique `uq_idempotency_keys_scope_key (scope, idempotency_key)`; `ix_idempotency_keys_expires_at`.
 The service that uses this table and the cleanup job are added with the first consumer.
+
+### `tenants` (core) — Implemented, Phase 02
+
+Local, encrypted copy of the tenant registry. Written only by `TenantRegistryWriter` (signed push / dev provisioning).
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | BIGINT UNSIGNED AI | no | PK |
+| uuid | VARCHAR(50) | no | Onboarding `tenants.uuid`; unique `uq_tenants_uuid` |
+| display_name | VARCHAR(150) | yes | |
+| status | VARCHAR(20) | no | `provisioning`/`active`/`suspended`/`terminated`/`error`; `ix_tenants_status` |
+| db_name | VARCHAR(64) | no | `tnt_<websitename>[_N]`, immutable; unique `uq_tenants_db_name` |
+| db_host, db_port | VARCHAR(255), SMALLINT UNSIGNED | no | |
+| db_app_user / db_app_password_enc | VARCHAR(32) / TEXT | no | runtime account; password `<keyId>:<base64>` (libsodium secretbox) |
+| db_migrator_user / db_migrator_password_enc | VARCHAR(32) / TEXT | no | migration account; encrypted |
+| registry_version | BIGINT UNSIGNED | no | monotonic from Onboarding; older pushes ignored |
+| synced_at, created, modified | DATETIME | no | UTC |
+
+### `tenant_domains` (core) — Implemented, Phase 02
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | BIGINT UNSIGNED AI | no | PK |
+| tenant_id | BIGINT UNSIGNED | no | FK `fk_tenant_domains_tenant_id` → `tenants.id` ON DELETE/UPDATE RESTRICT |
+| host | VARCHAR(253) | no | normalised; **unique across all tenants** `uq_tenant_domains_host` |
+| domain_type | VARCHAR(20) | no | `platform_subdomain` / `custom` |
+| is_primary | BOOL | no | exactly one per tenant (validated by the writer) |
+| is_active | BOOL | no | inactive = behaves like an unknown host |
+| created, modified | DATETIME | no | |
+
+`idempotency_keys` is also used for signed-request nonces: scope `registry.push`, key `<keyId>:<nonce>`, expires after 10 minutes.

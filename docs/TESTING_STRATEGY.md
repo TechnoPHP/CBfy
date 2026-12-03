@@ -19,6 +19,8 @@ CI (`.github/workflows/ci.yml`) runs all of the above on every push/PR, with MyS
 - `test` connection → `ecommerce_core_test` (migrator account, because fixtures need DDL).
 - `tests/bootstrap.php` builds the schema from `config/Migrations` via `Migrator`, rebuilding when migrations change.
 - Never point tests at a development or production database.
+- **Tenant test databases (Phase 02):** `tnt_testalpha` and `tnt_testbeta`, each with its own `_app`/`_mig` accounts, are (re)created by `tests/TestSuite/TestTenants.php` through the dev/test provisioner account at the start of a run (fresh passwords every run). Without `TENANT_PROVISIONER_*` these tests are **skipped** locally; CI sets `REQUIRE_TENANT_DB_TESTS=1`, so there they **fail** instead of skipping.
+- Test hosts: platform `localhost`; stores `alpha.test.local`, `beta.test.local` (`tests/bootstrap.php` sets tenancy config and an in-memory registry cache).
 
 ## 3. Test layers
 
@@ -30,7 +32,7 @@ CI (`.github/workflows/ci.yml`) runs all of the above on every push/PR, with MyS
 | Frontend unit/component | Vitest + Testing Library | API client (envelope, errors, network, invalid JSON), SystemStatusPage (loading, ready, degraded, error + retry, empty) |
 | Migration | migrate → rollback → migrate | CI step on core DB; manual record in the phase log |
 | Authorization | Every protected endpoint: allowed + denied roles | From Phase 03 |
-| **Tenant isolation** | Two tenants minimum: no cross-tenant reads/writes via API, cache, files, jobs, logs | From Phase 02; mandatory before a phase touching tenant data is complete |
+| **Tenant isolation** | Two tenants minimum: no cross-tenant reads/writes via API, cache, files, jobs, logs | **Implemented (Phase 02):** `TenantIsolationTest` (real DBs: alpha/beta → different DBs and accounts, alpha→beta→alpha without leakage, exception mid-request, spoofed headers, grant isolation, worker scope, no secrets in logs), `TenantHttpTest` (status policy, pages, readiness), push API tests. Mandatory for every later phase touching tenant data. |
 
 ## 4. Rules
 

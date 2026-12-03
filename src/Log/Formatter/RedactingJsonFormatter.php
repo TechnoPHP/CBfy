@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Log\Formatter;
 
 use App\Core\RequestContext;
+use App\Tenancy\TenantContextHolder;
 use Cake\Log\Formatter\AbstractFormatter;
 use DateTimeImmutable;
 use JsonSerializable;
@@ -27,6 +28,8 @@ class RedactingJsonFormatter extends AbstractFormatter
     private const SENSITIVE_KEY_PARTS = [
         'password', 'passwd', 'secret', 'token', 'authorization', 'cookie',
         'api_key', 'apikey', 'private_key', 'salt', 'card_number', 'cardnumber', 'cvv', 'cvc', 'ssn',
+        // Phase 02: tenant DB credentials (encrypted or not) and signing material.
+        'credential', 'ciphertext', '_enc', 'signature',
     ];
 
     private const MAX_DEPTH = 6;
@@ -56,6 +59,10 @@ class RedactingJsonFormatter extends AbstractFormatter
             'request_id' => RequestContext::requestId(),
             'channel' => $this->_config['channel'],
         ];
+        $tenant = TenantContextHolder::current();
+        if ($tenant !== null) {
+            $record['tenant_uuid'] = $tenant->uuid;
+        }
         if ($context !== []) {
             $record['context'] = self::redact($context);
         }

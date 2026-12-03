@@ -6,7 +6,7 @@ A phase is Complete only after the user reviews the completion report and approv
 | Phase | Scope | Status | Plan | Record |
 |---|---|---|---|---|
 | 01 | Foundation & repository architecture | **Complete** (implemented and user-approved 2026-12-02; CI green on acc8f77) | [PHASE_01_PLAN.md](PHASE_01_PLAN.md) | [PHASE_01_RECORD.md](PHASE_01_RECORD.md), [log](PHASE_01_IMPLEMENTATION_LOG.md) |
-| 02 | Tenant resolution & tenant DB connection manager | **Planning** (plan awaiting approval) | [PHASE_02_PLAN.md](PHASE_02_PLAN.md) | [planning log](PHASE_02_PLANNING_LOG.md) |
+| 02 | Tenant resolution & tenant DB connection manager | **Awaiting review** (implemented 2026-12-03; incl. Onboarding app changes) | [PHASE_02_PLAN.md](PHASE_02_PLAN.md) | [PHASE_02_RECORD.md](PHASE_02_RECORD.md), [planning log](PHASE_02_PLANNING_LOG.md), [implementation log](PHASE_02_IMPLEMENTATION_LOG.md) |
 | 03 | Authentication & authorization | Not started | | |
 | 04 | Tenant administration & store configuration | Not started | | |
 | 05 | Theme management | Not started | | |
@@ -35,7 +35,9 @@ A phase is Complete only after the user reviews the completion report and approv
 
 | Item | Raised | Needed by |
 |---|---|---|
-| Tenant DB naming, per-tenant DB users (DML vs DDL), credential storage, schema source of truth, signed onboarding→ecommerce API, host validation (R1–R6) | Phase 01 | Phase 02 plan |
+| ~~Tenant DB naming, per-tenant DB users, credential storage, schema source, signed API, host validation (R1–R6)~~ resolved in Phase 02 (TENANT_ARCHITECTURE.md §7) | Phase 01 | done |
+| Onboarding: full replacement of template-clone / tenant-setup schema path by ecommerce migrations | Phase 02 (P2-D5) | before production onboarding |
+| Onboarding: `TenantService::buildDb()` stores its own DB credentials as placeholder in `tenants.db` | Phase 02 | before production |
 | Storefront rendering strategy for SEO (server-rendered + React islands recommended) | Phase 01 | Before Phase 05 |
 | Public product name / domains (avoid "Shopify" trademark) | Phase 01 | Before any public launch |
 | README path mismatch: the README mentions `docs/claude-spec/IMPLEMENTATION/PHASE_TRACKER.md`, master §14 says `docs/IMPLEMENTATION/`. The master wins; the tracker lives here. | Phase 01 | — |

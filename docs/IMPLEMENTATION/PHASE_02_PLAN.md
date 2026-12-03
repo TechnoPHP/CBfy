@@ -1,6 +1,6 @@
 # Phase 02 — Implementation Plan: Tenant Resolution & Tenant DB Connection Manager
 
-**Status:** Draft, awaiting approval. No code written.
+**Status:** Approved by the user 2026-12-03 (see planning log → Approval). Onboarding-side changes added to scope as a final step (P2-D3 revised).
 **Inputs:**
 - `MASTER_REQUIREMENTS.md` §3, §4, §10
 - `phases/PHASE_02_TENANT_RESOLUTION.md`
@@ -250,6 +250,7 @@ CI gets the test-tenant setup step and keeps migrate → rollback → migrate fo
 9. `GET /api/v1/tenant` and System Status card
 10. isolation and security tests; CI update
 11. docs, contract, record, tracker
+12. **Onboarding app (`../onboardai-cake`, added 2026-12-03):** implement the registry contract there (`tnt_` naming, `_app`/`_mig` user split, signed push). Files backed up before changes; logged file-by-file.
 
 Each step is logged in `PHASE_02_IMPLEMENTATION_LOG.md`.
 
@@ -258,6 +259,6 @@ Each step is logged in `PHASE_02_IMPLEMENTATION_LOG.md`.
 - authentication/authorization and admin login (03)
 - store settings (04)
 - any tenant business tables
-- changes to the Onboarding app (separate task)
+- ~~changes to the Onboarding app (separate task)~~ moved into scope as step 12 (user, 2026-12-03)
 - Redis
 - production GCP provisioning

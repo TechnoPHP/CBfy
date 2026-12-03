@@ -15,6 +15,8 @@ declare(strict_types=1);
  * @license   https://opensource.org/licenses/mit-license.php MIT License
  */
 
+use Cake\Cache\Cache;
+use Cake\Cache\Engine\ArrayEngine;
 use Cake\Chronos\Chronos;
 use Cake\Core\Configure;
 use Cake\TestSuite\ConnectionHelper;
@@ -33,6 +35,17 @@ require dirname(__DIR__) . '/config/bootstrap.php';
 if (empty($_SERVER['HTTP_HOST']) && !Configure::read('App.fullBaseUrl')) {
     Configure::write('App.fullBaseUrl', 'http://localhost');
 }
+
+// Tenancy test configuration (Phase 02). Deterministic hosts; per-run keys; in-memory registry cache.
+// Relative test URLs resolve to host "localhost", which is the platform host here.
+Configure::write('Tenancy.platformHosts', ['localhost']);
+Configure::write('Tenancy.platformBaseDomain', 'test.local');
+if (!Configure::read('Tenancy.credentialsKey')) {
+    Configure::write('Tenancy.credentialsKey', base64_encode(random_bytes(32)));
+}
+Configure::write('Tenancy.registryPushKeys', 'test-key:' . bin2hex(random_bytes(32)));
+Cache::drop('tenant_registry');
+Cache::setConfig('tenant_registry', ['className' => ArrayEngine::class, 'duration' => '+10 minutes']);
 
 // Fixate now to avoid one-second-leap-issues
 Chronos::setTestNow(Chronos::now());

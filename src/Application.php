@@ -3,10 +3,19 @@ declare(strict_types=1);
 
 namespace App;
 
-use App\Middleware\HostHeaderMiddleware;
 use App\Middleware\RequestIdMiddleware;
+use App\Middleware\TenantResolutionMiddleware;
 use App\Service\Health\DatabaseHealthCheck;
 use App\Service\Health\HealthCheckService;
+use App\Service\Health\TenantDatabaseHealthCheck;
+use App\Tenancy\CredentialCipher;
+use App\Tenancy\Registry\CachedTenantRegistry;
+use App\Tenancy\Registry\DatabaseTenantRegistry;
+use App\Tenancy\Registry\TenantRegistryInterface;
+use App\Tenancy\Registry\TenantRegistryWriter;
+use App\Tenancy\TenancyFactory;
+use App\Tenancy\TenantConnectionManager;
+use App\Tenancy\TenantScope;
 use Cake\Core\Configure;
 use Cake\Core\ContainerInterface;
 use Cake\Database\Connection;
@@ -58,8 +67,9 @@ class Application extends BaseApplication
             ->add(new RequestIdMiddleware())
             // Converts exceptions into HTML pages or, for /api/*, the JSON error envelope.
             ->add(new ErrorHandlerMiddleware(Configure::read('Error'), $this))
-            // Host header validation (Host header injection protection).
-            ->add(new HostHeaderMiddleware())
+            // Tenant resolution from the Host header. Also the Host header allow-list
+            // (platform hosts + active registry domains). Clears tenant state in `finally`.
+            ->add($this->tenantResolutionMiddleware())
             ->add(new AssetMiddleware([
                 'cacheTime' => Configure::read('Asset.cacheTime'),
             ]))
@@ -81,11 +91,60 @@ class Application extends BaseApplication
         $container->add(HealthCheckService::class, function (): HealthCheckService {
             $connection = ConnectionManager::get('default');
             assert($connection instanceof Connection);
+            $checks = [new DatabaseHealthCheck($connection)];
+            // On a tenant host, readiness also covers that store's database.
+            if (TenantConnectionManager::isActive()) {
+                $checks[] = new TenantDatabaseHealthCheck();
+            }
 
-            return new HealthCheckService([
-                new DatabaseHealthCheck($connection),
-            ]);
+            return new HealthCheckService($checks);
         });
+
+        // Tenancy (Phase 02).
+        $container->addShared(CredentialCipher::class, function (): CredentialCipher {
+            return CredentialCipher::fromConfig((array)Configure::read('Tenancy'));
+        });
+        $container->addShared(CachedTenantRegistry::class, function (): CachedTenantRegistry {
+            return new CachedTenantRegistry(
+                new DatabaseTenantRegistry('default'),
+                'tenant_registry',
+                (int)Configure::read('Tenancy.cacheTtl', 60),
+                (int)Configure::read('Tenancy.negativeCacheTtl', 30),
+                (int)Configure::read('Tenancy.staleIfError', 600),
+            );
+        });
+        $container->addShared(TenantRegistryInterface::class, function () use ($container): TenantRegistryInterface {
+            return $container->get(CachedTenantRegistry::class);
+        });
+        $container->add(TenantRegistryWriter::class, function () use ($container): TenantRegistryWriter {
+            return new TenantRegistryWriter(
+                $container->get(CredentialCipher::class),
+                $container->get(CachedTenantRegistry::class),
+                TenancyFactory::platformHosts(),
+            );
+        });
+        $container->add(TenantScope::class, function () use ($container): TenantScope {
+            return new TenantScope(
+                $container->get(TenantRegistryInterface::class),
+                $container->get(CredentialCipher::class),
+            );
+        });
+    }
+
+    /**
+     * Tenant resolution middleware built from config and the container.
+     *
+     * @return \App\Middleware\TenantResolutionMiddleware
+     */
+    protected function tenantResolutionMiddleware(): TenantResolutionMiddleware
+    {
+        $container = $this->getContainer();
+
+        return new TenantResolutionMiddleware(
+            $container->get(TenantRegistryInterface::class),
+            fn(): CredentialCipher => $container->get(CredentialCipher::class),
+            TenancyFactory::platformHosts(),
+        );
     }
 
     /**

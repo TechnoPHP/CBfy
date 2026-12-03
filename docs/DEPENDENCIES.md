@@ -1,0 +1,40 @@
+# Dependencies and why we have them
+
+Every **runtime** dependency must be listed here with its purpose (user request, Phase 02). Add a row in the same change that adds the package; remove the row when the package goes.
+
+## PHP (composer `require`)
+
+| Package | Since | Purpose | Used in |
+|---|---|---|---|
+| `cakephp/cakephp` 5.4 | 01 | Web framework (routing, ORM, middleware, console, i18n) | everywhere |
+| `cakephp/migrations` 5.2 | 01 | Versioned, reversible schema changes for the core DB and each tenant DB | `config/Migrations`, `config/Migrations/Tenant`, `bin/cake tenant migrate` |
+| `cakephp/plugin-installer` | 01 | Installs CakePHP plugins into the right place (skeleton requirement) | composer |
+| `mobiledetect/mobiledetectlib` | 01 (skeleton) | Mobile request detectors (`$request->is('mobile')`) from the CakePHP skeleton; candidate for removal if unused by the storefront | `config/bootstrap.php` |
+| `jeremykendall/php-domain-parser` ^6.4 | **02** | Public Suffix List parsing so the tenant DB name uses the registrable label without the suffix (`mystore.co.in` → `tnt_mystore`, not `tnt_co`). Needs `ext-intl`. Snapshot of the list: `resources/psl/public_suffix_list.dat` | `src/Tenancy/TenantDatabaseNamer.php` |
+
+PHP extensions relied on: `pdo_mysql`, `mbstring`, `intl` (IDN + PSL), `sodium` (tenant credential encryption, Phase 02).
+
+### Updating the Public Suffix List snapshot
+
+The list changes a few times a month; only **new** stores are affected (existing DB names never change).
+
+```bash
+curl -sSfL -o resources/psl/public_suffix_list.dat https://publicsuffix.org/list/public_suffix_list.dat
+vendor/bin/phpunit tests/TestCase/Tenancy/TenantDatabaseNamerTest.php
+```
+
+Commit the new file with its date. The Onboarding app must use the same snapshot (or newer) so both apps derive the same names.
+
+## PHP (composer `require-dev`)
+
+Test and quality tooling only (PHPUnit, PHPStan, PHPCS + CakePHP standard, DebugKit, Bake, dotenv loader). Not installed in production (`composer install --no-dev`).
+
+## Frontend (npm `dependencies`)
+
+| Package | Purpose |
+|---|---|
+| `react`, `react-dom` | UI library for the store admin SPA |
+| `react-router` | Client-side routing under `/admin/*` |
+| `bootstrap` | Styling (Sass build) and components, per master requirements |
+
+`devDependencies` (Vite, TypeScript, Vitest, Testing Library, oxlint, Sass, types) are build/test tools; they are not shipped to browsers except as compiled output.

@@ -1,6 +1,6 @@
 # Database Relationships
 
-Status: **Phase 01 has no relationships.** The core database contains one standalone table (`idempotency_keys`). Tenant schemas start in Phase 02.
+Status: **Phase 02**: one relationship in the core DB (`tenants` 1—n `tenant_domains`). Tenant databases have no business tables yet.
 
 ## Rules for adding relationships
 
@@ -12,4 +12,27 @@ Status: **Phase 01 has no relationships.** The core database contains one standa
 
 ## Diagram
 
-Added when the first related tables exist (Phase 02+).
+```mermaid
+erDiagram
+    tenants ||--o{ tenant_domains : "has hosts (FK RESTRICT)"
+    tenants {
+        bigint id PK
+        varchar uuid UK "Onboarding uuid"
+        varchar db_name UK "tnt_<websitename>[_N]"
+        varchar status
+    }
+    tenant_domains {
+        bigint id PK
+        bigint tenant_id FK
+        varchar host UK "globally unique"
+        bool is_primary
+        bool is_active
+    }
+    idempotency_keys {
+        bigint id PK
+        varchar scope "e.g. registry.push"
+        varchar idempotency_key
+    }
+```
+
+`tenants.db_name` points to a **separate database** (`tnt_*`); that link is by name in application code (no cross-database FK).

@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../../shared/api/client'
 import { EmptyState, ErrorState, LoadingState } from '../../shared/ui/StateViews'
+import { StoreCard } from '../tenant/StoreCard'
 import { fetchReadiness, type ReadinessResult } from './api'
+
+/** Human labels for readiness check names; unknown names are shown as-is. */
+const CHECK_LABELS: Record<string, string> = {
+  database: 'Platform database',
+  tenant_database: 'Store database',
+}
 
 type State =
   | { status: 'loading' }
@@ -9,8 +16,8 @@ type State =
   | { status: 'error'; message: string; requestId: string | null }
 
 /**
- * Phase 01 reference screen: shows backend readiness. Exercises the API client,
- * the envelope, and the shared loading/error/empty states.
+ * Shows which store this admin belongs to (Phase 02) and backend readiness. Exercises
+ * the API client, the envelope, and the shared loading/error/empty states.
  */
 export function SystemStatusPage() {
   const [state, setState] = useState<State>({ status: 'loading' })
@@ -51,6 +58,8 @@ export function SystemStatusPage() {
           Refresh
         </button>
       </div>
+
+      <StoreCard key={attempt} onRetry={retry} />
 
       {state.status === 'loading' && <LoadingState label="Checking services…" />}
 
@@ -94,7 +103,7 @@ function ReadinessView({ result }: { result: ReadinessResult }) {
             <tbody>
               {result.report.checks.map((check) => (
                 <tr key={check.name}>
-                  <td className="text-capitalize">{check.name}</td>
+                  <td>{CHECK_LABELS[check.name] ?? check.name}</td>
                   <td>
                     <span className={`badge ${check.status === 'ok' ? 'text-bg-success' : 'text-bg-danger'}`}>
                       {check.status === 'ok' ? 'Operational' : 'Unavailable'}

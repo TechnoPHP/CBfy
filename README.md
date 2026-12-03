@@ -7,6 +7,7 @@ CakePHP 5.4 backend, React 19 + TypeScript + Bootstrap 5.3 frontend, MySQL 8.4, 
 - Phase briefs: [docs/claude-spec/phases/](docs/claude-spec/phases/)
 - Progress: [docs/IMPLEMENTATION/PHASE_TRACKER.md](docs/IMPLEMENTATION/PHASE_TRACKER.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · API: [docs/API_STANDARDS.md](docs/API_STANDARDS.md) · Security: [docs/SECURITY.md](docs/SECURITY.md)
+- Tenancy: [docs/TENANT_ARCHITECTURE.md](docs/TENANT_ARCHITECTURE.md) · Onboarding contract: [docs/REGISTRY_CONTRACT.md](docs/REGISTRY_CONTRACT.md) · Dependencies: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
 
 ## Quick start (local)
 
@@ -21,9 +22,15 @@ cp config/.env.example config/.env      # fill DB passwords and SECURITY_SALT
 composer install
 composer migrate
 cd frontend && npm ci && npm run build && cd ..
-# 4. run
-bin/cake server -p 8765                 # http://localhost:8765/admin
+# 4. local stores (dev only; needs the provisioner account, see DEPLOYMENT.md)
+bin/cake tenant provision-dev alpha.shopify.local --display-name "Alpha Store"
+bin/cake tenant migrate --all
+# 5. run
+bin/cake server -p 8765
+curl -H "Host: alpha.shopify.local" http://localhost:8765/api/v1/tenant
 ```
+
+The store is chosen **only** from the request host. `/admin` exists on store hosts (e.g. http://alpha.shopify.local/admin), not on the platform host.
 
 ## Checks
 

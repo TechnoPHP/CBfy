@@ -34,3 +34,10 @@ Running record of Phase 02 (tenant resolution & tenant DB connection manager) pl
 ## Plan written
 - `PHASE_02_PLAN.md`: sequence diagrams; core tables `tenants` + `tenant_domains` (host globally unique, credentials sodium-encrypted); registry interface + DB + cache; host normalizer; `TenantResolutionMiddleware` replacing `HostHeaderMiddleware`; lazy `TenantConnectionManager` verifying `SELECT DATABASE()`; `TenantScope` for workers; HMAC-signed `PUT /api/internal/v1/tenants/{uuid}`; `TenantDatabaseNamer` (PSL) as reference implementation; dev-only provisioning + tenant migrate commands; status policy; outage behaviour (60 s TTL, 30 s negative, 10 min stale-if-error, then fail closed); tests mapped to every acceptance criterion; new dependency `jeremykendall/php-domain-parser`.
 - Tracker: Phase 02 → Planning. **Awaiting user approval. No code written.**
+
+## Approval (2026-12-03)
+- User approved the plan as a whole.
+- Dependencies: approved "as needed", **each with its purpose documented** (see `PHASE_02_IMPLEMENTATION_LOG.md` → Dependencies and `docs/DEPENDENCIES.md`).
+- §12 defaults approved (60 s / 30 s / 10 min, ±300 s, `_app`/`_mig`, terminated → 404, Retry-After 300).
+- **P2-D3 revised:** user asked to keep the Onboarding app updated too ("if possible"). It lives in `../onboardai-cake` (vhost `enrollnow.local`), which is **not a git repository**. Approach: finish the ecommerce side first, then implement the contract in Onboarding as a separate, clearly logged step; every Onboarding file is backed up before it is changed, and changes are listed file-by-file so they can be reverted.
+- Status: Plan approved → In progress.

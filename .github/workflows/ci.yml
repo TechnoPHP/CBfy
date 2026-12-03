@@ -99,6 +99,14 @@ jobs:
       DB_TEST_DATABASE: ecommerce_core_test
       DB_TEST_USERNAME: ecom_migrator
       DB_TEST_PASSWORD: ci-migrator-pw
+      # Phase 02 tenancy. Tests create real tenant DBs (tnt_testalpha/tnt_testbeta) through the
+      # dev/test-only provisioner account and must FAIL (not skip) if they cannot.
+      TENANCY_PLATFORM_HOSTS: localhost
+      TENANCY_PLATFORM_BASE_DOMAIN: test.local
+      TENANT_PROVISIONER_USERNAME: ecom_provisioner
+      TENANT_PROVISIONER_PASSWORD: ci-provisioner-pw
+      TENANT_DB_USER_HOST: '%'
+      REQUIRE_TENANT_DB_TESTS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -119,6 +127,10 @@ jobs:
           sed "s/'@'localhost'/'@'%'/g; s/''@''localhost''/''@''%''/g" scripts/sql/phase01_create_core_databases.sql > /tmp/setup.sql
           mysql -h 127.0.0.1 -uroot -pci-root-only \
             -e "SET @app_pw='${DB_PASSWORD}'; SET @mig_pw='${DB_MIGRATOR_PASSWORD}'; SOURCE /tmp/setup.sql;"
+      - name: Create tenant provisioner account (dev/test only; same script as local dev)
+        run: |
+          sed "s/'@'localhost'/'@'%'/g; s/''@''localhost''/''@''%''/g" scripts/sql/phase02_create_tenant_provisioner.sql > /tmp/provisioner.sql
+          mysql -h 127.0.0.1 -uroot -pci-root-only \n            -e "SET @prov_pw='${TENANT_PROVISIONER_PASSWORD}'; SOURCE /tmp/provisioner.sql;"
       - name: Migrations - migrate, rollback, migrate (core DB, migrator account)
         run: |
           composer migrate
@@ -130,5 +142,14 @@ jobs:
           if mysql -h 127.0.0.1 -uecom_app -p"${DB_PASSWORD}" ecommerce_core_dev -e "CREATE TABLE should_fail (id INT)"; then
             echo "Runtime user was able to run DDL"; exit 1
           fi
+      - name: Tenant commands smoke test (provision-dev, migrate, list; no secrets printed)
+        env:
+          TENANT_CREDENTIALS_KEY: Y2ktb25seS1rZXktMDEyMzQ1Njc4OWFiY2RlZjAxMjM=
+        run: |
+          bin/cake tenant provision-dev ci.test.local --display-name "CI Store"
+          bin/cake tenant migrate --all
+          bin/cake tenant list | tee /tmp/tenant-list.txt
+          grep -q tnt_ci /tmp/tenant-list.txt
+          if grep -q 'v1:' /tmp/tenant-list.txt; then echo 'tenant list printed ciphertext'; exit 1; fi
       - name: PHPUnit
         run: vendor/bin/phpunit

@@ -11,7 +11,7 @@ Two separate applications (master requirements §3):
 | SaaS Onboarding & Platform Management | `htdocs/onboardai-cake` | Registration, plans, billing, tenant provisioning, tenant registry (`master.tenants`), DNS/CDN |
 | **Ecommerce Application** (this repo) | `htdocs/shopify` | Storefronts, store administration, all tenant commerce |
 
-They talk only through authenticated, versioned server-to-server APIs (Planned, Phase 02+). The ecommerce app must keep serving storefronts if the onboarding admin UI is down.
+They talk only through authenticated, versioned server-to-server APIs: Phase 02 implements the HMAC-signed tenant registry push ([REGISTRY_CONTRACT.md](REGISTRY_CONTRACT.md)). The ecommerce app must keep serving storefronts if the onboarding admin UI is down.
 
 ## 2. Stack (Implemented, Phase 01)
 
@@ -38,11 +38,14 @@ src/
   Application.php       middleware + DI container
   Core/                 EnvironmentGuard, RequestContext (cross-cutting, framework-light)
   Controller/Api/V1/    versioned JSON controllers (thin)
+  Controller/Api/Internal/V1/  signed server-to-server endpoints (platform host only)
   Controller/           HTML controllers (SpaController, Pages)
   Error/                ErrorCode, ApiException, ApiErrorMapper, AppExceptionRenderer
   Http/                 ApiResponse (envelope)
   Log/Formatter/        RedactingJsonFormatter
-  Middleware/           RequestIdMiddleware, HostHeaderMiddleware
+  Middleware/           RequestIdMiddleware, TenantResolutionMiddleware, RequestSignatureMiddleware, PlatformHostOnlyMiddleware
+  Tenancy/              tenant context, registry (+cache, writer), connection manager, TenantScope, cipher, namer
+  Command/              bin/cake tenant provision-dev | migrate | list
   Service/<Module>/     business/application services (Health in Phase 01)
   View/Helper/          ViteHelper
 frontend/src/
@@ -58,14 +61,15 @@ docs/                   this documentation
 ## 4. Request flow (Implemented)
 
 ```text
-RequestIdMiddleware → ErrorHandlerMiddleware → HostHeaderMiddleware → AssetMiddleware
-  → BodyParserMiddleware → RoutingMiddleware → [scope middleware: csrf on web routes]
+RequestIdMiddleware → ErrorHandlerMiddleware → TenantResolutionMiddleware → AssetMiddleware
+  → BodyParserMiddleware → RoutingMiddleware → [scope middleware: csrf on web routes;
+    platformHostOnly + signed on /api/internal]
   → Controller (thin) → Service → (ORM/DB)
 ```
 
 - `/api/v{n}/*`: JSON only, standard envelope, errors rendered by `AppExceptionRenderer`.
 - `/admin`, `/admin/*`: HTML shell, React SPA mounts in `#admin-root`.
-- Planned (Phase 02): TenantResolutionMiddleware after HostHeader. It resolves tenant from host via the trusted registry and opens a request-scoped tenant connection.
+- Phase 02: `TenantResolutionMiddleware` resolves the store from the `Host` header via the local registry copy, applies the status policy, and prepares a lazy, verified, request-scoped tenant connection; both are cleared in `finally`. Details: [TENANT_ARCHITECTURE.md](TENANT_ARCHITECTURE.md).
 - Planned (Phase 03): Authentication/Authorization middleware.
 
 ## 5. Backend conventions
@@ -88,5 +92,5 @@ RequestIdMiddleware → ErrorHandlerMiddleware → HostHeaderMiddleware → Asse
 
 - Logs: JSON lines with `request_id`, secrets redacted (file or stdout).
 - Health: `/api/v1/health/live`, `/api/v1/health/ready`.
-- Background jobs/queues: Deferred (no consumer yet). Must carry a trusted tenant reference (master §4).
+- Background jobs/queues: Deferred (no consumer yet). Jobs carry the tenant uuid and run inside `TenantScope::run()` (Phase 02).
 - Caching: Cake file cache (default). Redis: Deferred (extension not installed locally).

@@ -18,7 +18,13 @@ Status: **local development: Implemented.** GCP production: **Planned** (documen
    - Built-in: `bin/cake server -p 8765` → http://localhost:8765
    - Apache: append `deploy/apache/shopify.local.conf` to `conf/extra/httpd-vhosts.conf`, add `127.0.0.1 shopify.local` to the Windows hosts file, and restart Apache with `-D php8`. → http://shopify.local
 7. **Frontend hot reload** (optional): set `VITE_DEV_SERVER_URL=http://localhost:5173` in `config/.env`, run `npm run dev` in `frontend/`, and open `/admin` through PHP.
-8. **Verify**: `GET /api/v1/health/ready` → 200; `/admin/system` shows "All services are operational".
+8. **Tenancy (Phase 02)**:
+   - In `config/.env`: `TENANCY_PLATFORM_HOSTS`, `TENANCY_PLATFORM_BASE_DOMAIN`, `TENANT_CREDENTIALS_KEY` (`php -r "echo base64_encode(random_bytes(32));"`), `REGISTRY_PUSH_KEYS`, `TENANT_PROVISIONER_*` (see `.env.example`).
+   - Once, as MySQL admin: `SET @prov_pw='<TENANT_PROVISIONER_PASSWORD>'; SOURCE …/scripts/sql/phase02_create_tenant_provisioner.sql;`
+   - Create stores: `bin/cake tenant provision-dev alpha.shopify.local --display-name "Alpha Store"` (and `beta…`), then `bin/cake tenant migrate --all`, `bin/cake tenant list`.
+   - Apache: the vhost has `ServerAlias *.shopify.local`. Windows hosts has no wildcards: add `127.0.0.1 alpha.shopify.local` and `127.0.0.1 beta.shopify.local` (admin), then restart Apache.
+   - Without hosts entries you can test with the built-in server: `curl -H "Host: alpha.shopify.local" http://localhost:8765/api/v1/tenant`.
+9. **Verify**: `GET /api/v1/health/ready` → 200; `http://alpha.shopify.local/admin/system` shows the Alpha store and "All services are operational"; `http://shopify.local/admin` → 404 (platform host has no store).
 
 ## 2. Build artifacts
 
@@ -30,14 +36,16 @@ Status: **local development: Implemented.** GCP production: **Planned** (documen
 - Start: one Compute Engine VM (nginx/Apache + PHP-FPM 8.4) + Cloud SQL for MySQL 8.4, matching master §11 ("one server initially, but separable").
 - Keep web, queue workers and scheduled jobs as separate processes/services so they can be split later.
 - Secrets: GCP Secret Manager → environment variables. No `.env` file in production.
-- Required env: `APP_ENV=production`, `DEBUG=false`, `SECURITY_SALT` (≥32 chars), `APP_FULL_BASE_URL=https://…`, `DB_*`, `LOG_DRIVER=stdout` (Cloud Logging).
+- Required env: `APP_ENV=production`, `DEBUG=false`, `SECURITY_SALT` (≥32 chars), `APP_FULL_BASE_URL=https://…`, `DB_*`, `LOG_DRIVER=stdout` (Cloud Logging), `TENANCY_PLATFORM_HOSTS`, `TENANCY_PLATFORM_BASE_DOMAIN`, `TENANT_CREDENTIALS_KEY`, `REGISTRY_PUSH_KEYS`. **Never** `TENANT_PROVISIONER_*` (dev/test only).
+- Load balancer must pass the original `Host` header; health checks must use a platform host.
+- More than one web server → move cache `tenant_registry` to Redis (`CACHE_TENANT_REGISTRY_URL`) so pushes invalidate everywhere.
 - Load balancer health checks: liveness `/api/v1/health/live`, readiness `/api/v1/health/ready`.
 - HTTPS at the load balancer; HSTS planned.
 - Deploy steps: build artifacts → maintenance-safe `composer migrate` with the migrator account → switch release → smoke test health → monitor logs by `request_id`.
 
 ## 4. Backups and restore — Planned
 
-Cloud SQL automated backups + point-in-time recovery; per-tenant DB export/restore procedure to be written with Phase 02 (tenant DBs). A restore must be tested before go-live.
+Cloud SQL automated backups + point-in-time recovery. Per-tenant: `mysqldump --single-transaction tnt_<name>` export / import into the same name, then `bin/cake tenant migrate --tenant <uuid>`. Back up `TENANT_CREDENTIALS_KEY` separately (without it the core DB's tenant credentials are unusable). A restore must be tested before go-live.
 
 ## 5. Rollback
 

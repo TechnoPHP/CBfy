@@ -93,6 +93,40 @@ return [
     ],
 
     /*
+     * Multi-tenancy (Phase 02, docs/TENANT_ARCHITECTURE.md). All values from the environment.
+     *
+     * - platformHosts:      hosts that serve the platform itself (health, internal API), never a
+     *                       store. Empty = the host of APP_FULL_BASE_URL.
+     * - platformBaseDomain: base for platform subdomains (alpha.<base> -> websitename "alpha").
+     * - credentialsKey:     base64 32-byte key that encrypts tenant DB passwords at rest.
+     * - registryPushKeys:   "keyid:secret[,keyid:secret]" HMAC keys for Onboarding registry pushes.
+     * - dbUserHost:         host part of tenant MySQL accounts created by dev provisioning.
+     * - provisioner:        dev/test-only account that creates tenant DBs (tenant provision-dev).
+     */
+    'Tenancy' => [
+        'platformHosts' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string)env('TENANCY_PLATFORM_HOSTS', '')),
+        ))),
+        'platformBaseDomain' => env('TENANCY_PLATFORM_BASE_DOMAIN', null),
+        'credentialsKeyId' => env('TENANT_CREDENTIALS_KEY_ID', 'v1'),
+        'credentialsKey' => env('TENANT_CREDENTIALS_KEY', null),
+        'registryPushKeys' => env('REGISTRY_PUSH_KEYS', ''),
+        'dbUserHost' => env('TENANT_DB_USER_HOST', 'localhost'),
+        'provisioner' => [
+            'username' => env('TENANT_PROVISIONER_USERNAME', null),
+            'password' => env('TENANT_PROVISIONER_PASSWORD', null),
+        ],
+        // Seconds. Approved defaults (PHASE_02_PLAN.md §12).
+        'cacheTtl' => 60,
+        'negativeCacheTtl' => 30,
+        'staleIfError' => 600,
+        'signatureWindow' => 300,
+        'retryAfter' => 300,
+        'connectTimeout' => 3,
+    ],
+
+    /*
      * Apply timestamps with the last modified time to static assets (js, css, images).
      * Will append a querystring parameter containing the time the file was modified.
      * This is useful for busting browser caches.
@@ -121,6 +155,21 @@ return [
          * Duration will be set to '+2 minutes' in bootstrap.php when debug = true
          * If you set 'className' => 'Null' core cache will be disabled.
          */
+        /*
+         * Tenant registry lookups (host/uuid -> tenant record, credentials still encrypted).
+         * Entries live for the stale-if-error window; freshness (60 s / 30 s) is decided in
+         * CachedTenantRegistry. File engine is per server: use Redis before running more
+         * than one web server (docs/TENANT_ARCHITECTURE.md).
+         */
+        'tenant_registry' => [
+            'className' => FileEngine::class,
+            'prefix' => 'tenant_registry_',
+            'path' => CACHE . 'tenancy' . DS,
+            'serialize' => true,
+            'duration' => '+10 minutes',
+            'url' => env('CACHE_TENANT_REGISTRY_URL', null),
+        ],
+
         '_cake_translations_' => [
             'className' => FileEngine::class,
             'prefix' => 'myapp_cake_translations_',
@@ -193,6 +242,9 @@ return [
             \Cake\Http\Exception\MethodNotAllowedException::class,
             \Cake\Http\Exception\MissingControllerException::class,
             \Cake\Routing\Exception\MissingRouteException::class,
+            // Expected outcomes, not faults (random-host scans would flood the error log).
+            \App\Tenancy\Exception\TenantNotFoundException::class,
+            \App\Tenancy\Exception\TenantSuspendedException::class,
         ],
         'log' => true,
         'trace' => true,
