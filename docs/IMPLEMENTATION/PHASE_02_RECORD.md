@@ -1,6 +1,6 @@
 # Phase 02 — Completion Record
 
-**Phase:** Tenant resolution & tenant DB connection manager · **Status:** Awaiting review (implemented 2026-12-03)
+**Phase:** Tenant resolution & tenant DB connection manager · **Status:** Complete — approved by the user 2026-12-03
 Plan: [PHASE_02_PLAN.md](PHASE_02_PLAN.md) · Decisions: [PHASE_02_PLANNING_LOG.md](PHASE_02_PLANNING_LOG.md) · Step log: [PHASE_02_IMPLEMENTATION_LOG.md](PHASE_02_IMPLEMENTATION_LOG.md)
 
 ## 1. Summary
@@ -9,7 +9,11 @@ Plan: [PHASE_02_PLAN.md](PHASE_02_PLAN.md) · Decisions: [PHASE_02_PLANNING_LOG.
 - Each store has its own database `tnt_<websitename>[_N]` with two MySQL accounts: `_app` (row access only, used by requests) and `_mig` (schema changes, used only by `tenant migrate`). The connection opens on first use, is checked against the expected database name, and is always released and cleared at the end of the request or job.
 - The Onboarding app sends tenant changes as **HMAC-signed pushes** to an internal API. That API exists only on the platform host, rejects replayed requests, ignores out-of-order pushes, and refuses a host that already belongs to another store.
 - The Onboarding app (`../onboardai-cake`) now uses the same naming rule and the two-account split, and pushes signed updates through an outbox, a queue job and a resync command. It is under local git, and its baseline commit is the app exactly as found.
-- Three local dev stores exist: alpha and beta (created with `tenant provision-dev`) and gamma (created through the Onboarding code path).
+- Local dev stores: alpha and beta (created with `tenant provision-dev`), gamma (Onboarding code path, scratch E2E) and **delta, the first real store created through the Onboarding admin flow** (S3 folder → `tnt_delta` + accounts → push → ecommerce setup → automatic activation).
+- Added after the first review (steps 13–14, user decisions P2-D9…D12):
+  - Ecommerce is now Onboarding's tenant-setup service: signed `POST /api/internal/v1/tenants/{uuid}/setup` runs the tenant migrations with the `_mig` account. The external `api.b3c2.com` service is never called, and no owner data is sent.
+  - Onboarding base domain is `shopify.local`, and stores become `active` automatically when every provisioning step succeeds.
+  - Onboarding store page padding fix.
 
 ## 2. Files
 
@@ -105,12 +109,12 @@ New error codes: `TENANT_NOT_FOUND`, `TENANT_UNAVAILABLE`, `TENANT_SUSPENDED`, `
 
 | Check | Result |
 |---|---|
-| PHPUnit (ecommerce) | **176 tests, 588 assertions, OK** (Phase 01: 58 → +118) |
+| PHPUnit (ecommerce) | **179 tests, 595 assertions, OK** (Phase 01: 58 → +121) |
 | PHPCS (ecommerce `src tests config/Migrations`) | 0 errors, 0 warnings |
 | PHPStan level 8 (ecommerce) | No errors |
 | Frontend: oxlint / `tsc -b` / Vitest / build | exit 0 / exit 0 / **12 passed** / built |
 | Secrets check | No secrets detected |
-| Onboarding PHPUnit | 39 tests: **30 new pass**; 5 failures in `PagesControllerTest`, identical on the untouched baseline commit |
+| Onboarding PHPUnit | **33 new tests pass**; 5 failures in `PagesControllerTest`, identical on the untouched baseline commit |
 | Onboarding PHPStan L8 (new files) | clean; `TenantDatabaseService` has the same 10 findings as baseline |
 | Live (dev server + `Host` headers) | alpha/beta/gamma → own store; platform `/api/v1/tenant` 404; unknown 404; `/admin` 200 on stores, 404 elsewhere; spoofed `X-Forwarded-Host`/`X-Tenant-Id`/`?tenant=` ignored; `Host: evil_host` → 400; ready on a store host → `tenant_database` ok |
 | Cross-app E2E | Onboarding code created `tnt_gamma` + accounts → signed push to Apache `http://shopify.local` → applied; wrong secret → 401 `INVALID_SIGNATURE` |
@@ -154,4 +158,4 @@ CI was updated (provisioner account, required tenant DB tests, smoke test of the
 
 ## 10. Confirmation
 
-Phase 02 is implemented and verified locally as described above. **Not committed and not pushed** in either repo. It waits for your review and approval; Phase 03 has not started.
+Phase 02 is implemented, verified locally, committed (ecommerce `1a4b738`, `8976215`; Onboarding `523f785`, `1d53e90` on baseline `4621897`) and **approved by the user on 2026-12-03**. At approval time the ecommerce commits were not yet pushed, so the updated CI had not run. Phase 03 has not started.

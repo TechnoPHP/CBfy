@@ -158,3 +158,7 @@ Running record of Phase 02 implementation, written as the work happens. Plan: [P
 - Gap found (pre-existing in Onboarding): no code sets `stores.status = active` when provisioning finishes, so per P2-D6 ecommerce shows "being set up". Decision requested from the user.
 - Onboarding UI fix on the store page (card padding), see `onboardai-cake/docs/20-build-progress.md`.
 - **P2-D12 (user): stores activate automatically** when all provisioning steps succeed (`TenantMigrationCompletionService::activateIfProvisioned()` in Onboarding, immediate push). Delta activated: Onboarding `active`, sync `synced` 200, ecommerce `tenant list` active; `Host: delta.shopify.local` → store API active, readiness `tenant_database` ok, `/admin/system` 200. Hosts entry for delta must be added manually (Onboarding's debug DNS step can't write the hosts file). Onboarding tests: 33 pass.
+
+### Approval (2026-12-03)
+- User added the `delta.shopify.local` hosts entry and approved Phase 02 ("did both"). Verified through Apache: `http://delta.shopify.local/api/v1/tenant` → delta active; `/admin/system` → 200.
+- Ecommerce `main` is 3 commits ahead of `origin`. CI (provisioner step, required tenant DB tests, command smoke test) runs once the user pushes.
