@@ -21,8 +21,8 @@ final class AuthNotifier
 {
     /** SPA / storefront paths that read #token=... */
     public const STAFF_ACCEPT_INVITATION = '/admin/accept-invitation';
-    public const STAFF_RESET_PASSWORD = '/admin/reset-password';
-    public const CUSTOMER_RESET_PASSWORD = '/account/reset-password';
+    public const STAFF_RESET_PAGE = '/admin/reset-password';
+    public const CUSTOMER_RESET_PAGE = '/account/reset-password';
     public const CUSTOMER_VERIFY_EMAIL = '/account/verify-email';
 
     /**
@@ -53,7 +53,7 @@ final class AuthNotifier
      */
     public function passwordReset(Realm $realm, string $email, string $name, #[SensitiveParameter] string $token): bool
     {
-        $path = $realm === Realm::Staff ? self::STAFF_RESET_PASSWORD : self::CUSTOMER_RESET_PASSWORD;
+        $path = $realm === Realm::Staff ? self::STAFF_RESET_PAGE : self::CUSTOMER_RESET_PAGE;
 
         return $this->send('passwordReset', [
             $email,

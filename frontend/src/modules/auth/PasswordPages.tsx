@@ -61,6 +61,11 @@ export function ForgotPasswordPage() {
   )
 }
 
+const TITLES: Record<SetPasswordProps['mode'], string> = {
+  reset: 'Choose a new password',
+  invitation: 'Set up your store admin account',
+}
+
 interface SetPasswordProps {
   mode: 'reset' | 'invitation'
 }
@@ -76,7 +81,7 @@ function SetPasswordPage({ mode }: SetPasswordProps) {
   const [error, setError] = useState<string | null>(null)
   const [fields, setFields] = useState<Record<string, string[]>>({})
 
-  const title = mode === 'reset' ? 'Choose a new password' : 'Set up your store admin account'
+  const title = TITLES[mode]
 
   if (token === '') {
     return (

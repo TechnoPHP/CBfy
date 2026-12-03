@@ -11,9 +11,10 @@ if [ -n "$forbidden_files" ]; then
   echo "ERROR: secret-bearing files are tracked:"; echo "$forbidden_files"; status=1
 fi
 
-# Assignments of non-empty literal values to secret-looking keys (excluding examples/docs/tests).
+# Assignments of non-empty literal values to secret-looking keys (excluding examples/docs/tests;
+# frontend tests too: *.test.ts(x) and frontend/src/test/ hold fake credentials like PHP tests/).
 pattern='(PASSWORD|SECRET|API_KEY|PRIVATE_KEY|ACCESS_KEY|SECURITY_SALT)["'"'"']?[[:space:]]*(=|=>|:)[[:space:]]*["'"'"'][^"'"'"'$<{_][^"'"'"']{7,}["'"'"']'
-hits=$(git ls-files -z -- . ':!:*.example' ':!:*.example.php' ':!:docs/**' ':!:tests/**' ':!:*.md' ':!:frontend/package-lock.json' ':!:composer.lock' \
+hits=$(git ls-files -z -- . ':!:*.example' ':!:*.example.php' ':!:docs/**' ':!:tests/**' ':!:*.test.ts' ':!:*.test.tsx' ':!:frontend/src/test/**' ':!:*.md' ':!:frontend/package-lock.json' ':!:composer.lock' \
   | xargs -0 grep -HniIE "$pattern" 2>/dev/null || true)
 if [ -n "$hits" ]; then
   echo "ERROR: possible hard-coded secrets:"; echo "$hits"; status=1
