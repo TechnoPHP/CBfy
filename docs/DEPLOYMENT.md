@@ -20,6 +20,8 @@ Status: **local development: Implemented.** GCP production: **Planned** (documen
 7. **Frontend hot reload** (optional): set `VITE_DEV_SERVER_URL=http://localhost:5173` in `config/.env`, run `npm run dev` in `frontend/`, and open `/admin` through PHP.
 8. **Tenancy (Phase 02)**:
    - In `config/.env`: `TENANCY_PLATFORM_HOSTS`, `TENANCY_PLATFORM_BASE_DOMAIN`, `TENANT_CREDENTIALS_KEY` (`php -r "echo base64_encode(random_bytes(32));"`), `REGISTRY_PUSH_KEYS`, `TENANT_PROVISIONER_*` (see `.env.example`).
+   - Phase 03: `APP_URL_SCHEME=http` (local links in emails), `MAIL_TRANSPORT=file` (emails become `.eml` files in `tmp/mail/`: open the newest one to follow an invitation or password-reset link), `MAIL_FROM_*`.
+   - After pulling Phase 03: `bin/cake tenant migrate --all` (creates the auth tables and roles in every store), then give an existing store its owner: `bin/cake user invite-owner --tenant <uuid> --email <email> --name "<name>"` (or the Onboarding "Store admins" tab).
    - Once, as MySQL admin: `SET @prov_pw='<TENANT_PROVISIONER_PASSWORD>'; SOURCE …/scripts/sql/phase02_create_tenant_provisioner.sql;`
    - Create stores: `bin/cake tenant provision-dev alpha.shopify.local --display-name "Alpha Store"` (and `beta…`), then `bin/cake tenant migrate --all`, `bin/cake tenant list`.
    - Apache: the vhost has `ServerAlias *.shopify.local`. Windows hosts has no wildcards: add `127.0.0.1 alpha.shopify.local` and `127.0.0.1 beta.shopify.local` (admin), then restart Apache.
@@ -36,7 +38,9 @@ Status: **local development: Implemented.** GCP production: **Planned** (documen
 - Start: one Compute Engine VM (nginx/Apache + PHP-FPM 8.4) + Cloud SQL for MySQL 8.4, matching master §11 ("one server initially, but separable").
 - Keep web, queue workers and scheduled jobs as separate processes/services so they can be split later.
 - Secrets: GCP Secret Manager → environment variables. No `.env` file in production.
-- Required env: `APP_ENV=production`, `DEBUG=false`, `SECURITY_SALT` (≥32 chars), `APP_FULL_BASE_URL=https://…`, `DB_*`, `LOG_DRIVER=stdout` (Cloud Logging), `TENANCY_PLATFORM_HOSTS`, `TENANCY_PLATFORM_BASE_DOMAIN`, `TENANT_CREDENTIALS_KEY`, `REGISTRY_PUSH_KEYS`. **Never** `TENANT_PROVISIONER_*` (dev/test only).
+- Required env: `APP_ENV=production`, `DEBUG=false`, `SECURITY_SALT` (≥32 chars), `APP_FULL_BASE_URL=https://…`, `DB_*`, `LOG_DRIVER=stdout` (Cloud Logging), `TENANCY_PLATFORM_HOSTS`, `TENANCY_PLATFORM_BASE_DOMAIN`, `TENANT_CREDENTIALS_KEY`, `REGISTRY_PUSH_KEYS`, and since Phase 03 `APP_URL_SCHEME=https`, `MAIL_TRANSPORT=smtp` + `SMTP_HOST`/`SMTP_PORT`/`SMTP_USERNAME`/`SMTP_PASSWORD`/`SMTP_TLS`, `MAIL_FROM_ADDRESS`/`MAIL_FROM_NAME`. **Never** `TENANT_PROVISIONER_*` (dev/test only) and never `MAIL_TRANSPORT=file` (it writes live single-use links to disk).
+- Cron (Phase 03): `bin/cake tenant sessions-gc --all` hourly (expired staff/customer sessions).
+- Before running more than one web server: move the `tenant_registry` and `rate_limit` caches to Redis (`CACHE_TENANT_REGISTRY_URL`, `CACHE_RATE_LIMIT_URL`), otherwise login limits and lockout counters are per server.
 - Load balancer must pass the original `Host` header; health checks must use a platform host.
 - More than one web server → move cache `tenant_registry` to Redis (`CACHE_TENANT_REGISTRY_URL`) so pushes invalidate everywhere.
 - Load balancer health checks: liveness `/api/v1/health/live`, readiness `/api/v1/health/ready`.

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Tenancy;
 
+use App\Auth\RoleCatalog;
 use App\Tenancy\Registry\TenantRecord;
 use Cake\Database\Connection;
 use Cake\Database\Driver\Mysql;
@@ -62,6 +63,10 @@ final class TenantMigrator
             if (!$ok) {
                 throw new RuntimeException('Tenant migrations reported failure.');
             }
+            // Phase 03: system roles + permissions come from code; refresh them after every run.
+            $connection = ConnectionManager::get(self::CONNECTION);
+            assert($connection instanceof Connection);
+            RoleCatalog::sync($connection);
         } finally {
             try {
                 $conn = ConnectionManager::get(self::CONNECTION);

@@ -1,6 +1,6 @@
 # Database Relationships
 
-Status: **Phase 02**: one relationship in the core DB (`tenants` 1—n `tenant_domains`). Tenant databases have no business tables yet.
+Status: **Phase 03**: core DB `tenants` 1—n `tenant_domains` (Phase 02); tenant DB authentication tables (Phase 03, second diagram).
 
 ## Rules for adding relationships
 
@@ -36,3 +36,69 @@ erDiagram
 ```
 
 `tenants.db_name` points to a **separate database** (`tnt_*`); that link is by name in application code (no cross-database FK).
+
+## Tenant database (Phase 03)
+
+Every `tnt_*` database has the same tables; there are no links between tenant databases. Staff and customer tables are deliberately **not** related to each other (decision P3-D6: fully separate systems; the same email may appear in both).
+
+```mermaid
+erDiagram
+    roles ||--o{ role_permissions : "grants (CASCADE)"
+    roles ||--o{ staff_users : "one role per admin (RESTRICT)"
+    staff_users ||--o{ staff_auth_tokens : "invitation / reset (CASCADE)"
+    staff_users ||--o{ staff_sessions : "signed-in sessions (CASCADE)"
+    customers ||--o{ customer_auth_tokens : "reset / verification (CASCADE)"
+    customers ||--o{ customer_sessions : "signed-in sessions (CASCADE)"
+    roles {
+        int id PK
+        varchar code UK
+        bool is_system
+    }
+    role_permissions {
+        int role_id PK,FK
+        varchar permission PK "code from App\Auth\Permission"
+    }
+    staff_users {
+        bigint id PK
+        char uuid UK
+        varchar email UK
+        varchar status "invited|active|disabled"
+        int role_id FK
+    }
+    customers {
+        bigint id PK
+        char uuid UK
+        varchar email UK
+        varchar status "pending_verification|active|disabled"
+    }
+    staff_auth_tokens {
+        bigint id PK
+        bigint staff_user_id FK
+        char token_hash UK "sha256"
+        varchar purpose
+    }
+    customer_auth_tokens {
+        bigint id PK
+        bigint customer_id FK
+        char token_hash UK "sha256"
+        varchar purpose
+    }
+    staff_sessions {
+        char id PK "sha256 of cookie"
+        bigint staff_user_id FK
+        varchar tenant_uuid
+    }
+    customer_sessions {
+        char id PK "sha256 of cookie"
+        bigint customer_id FK
+        varchar tenant_uuid
+    }
+    audit_events {
+        bigint id PK
+        varchar actor_type
+        varchar actor_ref "no FK: staff, customer or Onboarding id"
+        varchar action
+    }
+```
+
+`audit_events.actor_ref` / `target_id` are deliberately not foreign keys: the log must survive the accounts it mentions and can name actors from outside the store (the platform super admin).

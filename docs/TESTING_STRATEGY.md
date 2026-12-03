@@ -31,8 +31,9 @@ CI (`.github/workflows/ci.yml`) runs all of the above on every push/PR, with MyS
 | API | Full HTTP stack via `IntegrationTestTrait` | HealthController (envelope, 200/503/404/405, request id, CSRF exemption, debug on/off, no leakage), SpaController |
 | Frontend unit/component | Vitest + Testing Library | API client (envelope, errors, network, invalid JSON), SystemStatusPage (loading, ready, degraded, error + retry, empty) |
 | Migration | migrate → rollback → migrate | CI step on core DB; manual record in the phase log |
-| Authorization | Every protected endpoint: allowed + denied roles | From Phase 03 |
-| **Tenant isolation** | Two tenants minimum: no cross-tenant reads/writes via API, cache, files, jobs, logs | **Implemented (Phase 02):** `TenantIsolationTest` (real DBs: alpha/beta → different DBs and accounts, alpha→beta→alpha without leakage, exception mid-request, spoofed headers, grant isolation, worker scope, no secrets in logs), `TenantHttpTest` (status policy, pages, readiness), push API tests. Mandatory for every later phase touching tenant data. |
+| Authorization | Every protected endpoint: allowed + denied roles | **Implemented (Phase 03):** `AuthRoutesTest` (every admin/customer route declares `_permission`; reserved permissions on store-admin management), `StaffManagementApiTest` (store-created roles, even one with every non-reserved permission, get 403 on every staff/roles/audit endpoint; Super Admin rules), `RoleManagementApiTest` (only Super Admin built in; create / assign / rename / delete; reserved refused), `RoleCatalogTest`, platform API tests. Tests create the roles they need with `AuthTestCase::ensureRole()`. Every later phase adds allowed + denied tests for its own permissions. |
+| Authentication | Sessions, CSRF, lockout, rate limits, tokens, admin/customer separation | **Implemented (Phase 03):** `StaffAuthApiTest`, `CustomerAuthApiTest`, `AuthSeparationAndIsolationTest` (real tenant DBs; frozen clock moved with `AuthTestCase::travel()` for timeouts and token expiry) |
+| **Tenant isolation** | Two tenants minimum: no cross-tenant reads/writes via API, cache, files, jobs, logs | **Implemented (Phase 02; auth in Phase 03):** `TenantIsolationTest` (real DBs: alpha/beta → different DBs and accounts, alpha→beta→alpha without leakage, exception mid-request, spoofed headers, grant isolation, worker scope, no secrets in logs), `TenantHttpTest` (status policy, pages, readiness), push API tests. Mandatory for every later phase touching tenant data. |
 
 ## 4. Rules
 
@@ -41,3 +42,12 @@ CI (`.github/workflows/ci.yml`) runs all of the above on every push/PR, with MyS
 - Mock external services at the adapter boundary only; never call real payment/tax/shipping APIs in CI.
 - Use the DI container's `mockService()` for service fakes in API tests.
 - No coverage driver is installed locally (no xdebug/pcov). Coverage reporting is optional and can be added in CI later.
+
+## 5. Writing authentication / authorization tests (Phase 03)
+
+- Extend `App\Test\TestSuite\AuthTestCase`: both test stores (`tnt_testalpha`, `tnt_testbeta`) are registered and migrated (with roles), auth tables are emptied before each test, mail is captured (`assertMailSentTo`, `lastMailedToken()`).
+- Send requests with `$this->call($store, $method, $path, $body, $cookies)`: it targets the store host, adds a valid CSRF cookie + `X-CSRF-Token` header (pass `false` to test CSRF failures) and sends **only** the cookies you pass.
+- Create accounts directly with `createStaff()` / `createCustomer()`; sign in with `loginStaff()` / `loginCustomer()` (returns the session cookie value).
+- Move time with `travel($seconds)` (the clock is frozen per test run; it is reset in `tearDown`).
+- Cake's `enableCsrfToken()` only adds the token to form data, not to a header: JSON API tests must use `call()`.
+- For every new permission: one allowed-role test and one denied-role test, plus the route's `_permission` (checked by `AuthRoutesTest`).

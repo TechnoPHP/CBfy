@@ -33,6 +33,16 @@ final class ErrorCode
     /** 401: missing, invalid, expired or replayed request signature (internal APIs). */
     public const INVALID_SIGNATURE = 'INVALID_SIGNATURE';
 
+    // Phase 03: authentication and authorization (docs/AUTH_ARCHITECTURE.md).
+    /** 401: login failed (unknown email, wrong password, disabled or locked account: one message). */
+    public const INVALID_CREDENTIALS = 'INVALID_CREDENTIALS';
+    /** 403: customer login before the email address was verified. */
+    public const EMAIL_NOT_VERIFIED = 'EMAIL_NOT_VERIFIED';
+    /** 400: invitation / reset / verification token is unknown, expired, used or for another purpose. */
+    public const INVALID_TOKEN = 'INVALID_TOKEN';
+    /** 403: unsafe request without a valid X-CSRF-Token header matching the csrfToken cookie. */
+    public const CSRF_TOKEN_MISMATCH = 'CSRF_TOKEN_MISMATCH';
+
     /**
      * Default code and client-safe message for an HTTP status.
      *

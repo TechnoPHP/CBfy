@@ -111,5 +111,6 @@ The file cache is per server. **Before running more than one web server, switch 
 
 - Static `ConnectionManager`: one tenant per process at a time (enforced; nesting refused). Concurrency comes from processes/workers, not threads.
 - `cacheMetadata` is off for the `tenant` connection (schema cache is keyed by connection name, shared by all tenants). Revisit when tenant tables exist.
-- `GET /api/v1/tenant` is public until Phase 03 (exposes only name, status, hosts).
+- `GET /api/v1/tenant` stays public after Phase 03 (exposes only name, status, hosts; the storefront needs it).
+- Phase 03: each store's database holds its own store admins, customers, sessions, tokens and audit log, so authentication is isolated per store by construction; sessions are additionally bound to the store uuid ([AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md)).
 - Nonce cleanup is opportunistic (each accepted push deletes up to 100 expired nonces).

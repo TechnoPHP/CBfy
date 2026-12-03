@@ -10,6 +10,8 @@ Every **runtime** dependency must be listed here with its purpose (user request,
 | `cakephp/migrations` 5.2 | 01 | Versioned, reversible schema changes for the core DB and each tenant DB | `config/Migrations`, `config/Migrations/Tenant`, `bin/cake tenant migrate` |
 | `cakephp/plugin-installer` | 01 | Installs CakePHP plugins into the right place (skeleton requirement) | composer |
 | `mobiledetect/mobiledetectlib` | 01 (skeleton) | Mobile request detectors (`$request->is('mobile')`) from the CakePHP skeleton; candidate for removal if unused by the storefront | `config/bootstrap.php` |
+| `cakephp/authentication` ^3.0 | **03** | Official authentication middleware, identity object and authenticator/persistence interfaces. The app plugs in its own tenant-database session authenticator (one per realm: store admins, customers). Avoids hand-rolled login plumbing | `src/Auth/AuthServiceProvider.php`, `src/Auth/Authenticator/TenantSessionAuthenticator.php`, `config/routes.php` |
+| `cakephp/authorization` ^3.0 | **03** | Official policy layer: request policy on every admin route plus the "every request was authorized" check (`requireAuthorizationCheck`) | `src/Policy/RequestPolicy.php`, `config/routes.php` |
 | `jeremykendall/php-domain-parser` ^6.4 | **02** | Public Suffix List parsing so the tenant DB name uses the registrable label without the suffix (`mystore.co.in` → `tnt_mystore`, not `tnt_co`). Needs `ext-intl`. Snapshot of the list: `resources/psl/public_suffix_list.dat` | `src/Tenancy/TenantDatabaseNamer.php` |
 
 PHP extensions relied on: `pdo_mysql`, `mbstring`, `intl` (IDN + PSL), `sodium` (tenant credential encryption, Phase 02).

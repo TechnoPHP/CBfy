@@ -3,8 +3,19 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Auth\AuditLogger;
+use App\Auth\AuthNotifier;
+use App\Auth\IdentityLoader;
+use App\Auth\RateLimiter;
+use App\Auth\Session\SessionStore;
+use App\Auth\TokenService;
 use App\Middleware\RequestIdMiddleware;
 use App\Middleware\TenantResolutionMiddleware;
+use App\Service\Auth\CustomerAccountService;
+use App\Service\Auth\LoginService;
+use App\Service\Auth\PasswordService;
+use App\Service\Auth\RoleService;
+use App\Service\Auth\StaffAccountService;
 use App\Service\Health\DatabaseHealthCheck;
 use App\Service\Health\HealthCheckService;
 use App\Service\Health\TenantDatabaseHealthCheck;
@@ -55,8 +66,10 @@ class Application extends BaseApplication
     /**
      * Global middleware, outermost first.
      *
-     * CSRF is NOT global: it is applied to the web route scope in config/routes.php
-     * so token-authenticated /api routes are not affected.
+     * CSRF is NOT global: config/routes.php applies it to the web scope and (Phase 03, cookie
+     * sessions) to /api/v1. The signed internal API uses no cookies and is not CSRF-protected.
+     * Authentication/authorization are route-scoped too: /api/v1/admin (staff realm only) and
+     * /api/v1/customer (customer realm only).
      *
      * @param \Cake\Http\MiddlewareQueue $middlewareQueue The middleware queue.
      * @return \Cake\Http\MiddlewareQueue
@@ -133,6 +146,36 @@ class Application extends BaseApplication
                 $container->get(CredentialCipher::class),
             );
         });
+
+        // Authentication & authorization (Phase 03). Stateless helpers; the tenant comes from
+        // TenantContextHolder / TenantConnectionManager at call time.
+        $container->add(SessionStore::class);
+        $container->add(IdentityLoader::class);
+        $container->add(TokenService::class);
+        $container->add(AuditLogger::class);
+        $container->add(AuthNotifier::class);
+        $container->add(RateLimiter::class, fn(): RateLimiter => new RateLimiter('rate_limit'));
+        $container->add(LoginService::class)
+            ->addArgument(RateLimiter::class)
+            ->addArgument(AuditLogger::class);
+        $container->add(PasswordService::class)
+            ->addArgument(TokenService::class)
+            ->addArgument(SessionStore::class)
+            ->addArgument(RateLimiter::class)
+            ->addArgument(AuditLogger::class)
+            ->addArgument(AuthNotifier::class);
+        $container->add(StaffAccountService::class)
+            ->addArgument(TokenService::class)
+            ->addArgument(SessionStore::class)
+            ->addArgument(AuditLogger::class)
+            ->addArgument(AuthNotifier::class);
+        $container->add(RoleService::class)
+            ->addArgument(AuditLogger::class);
+        $container->add(CustomerAccountService::class)
+            ->addArgument(TokenService::class)
+            ->addArgument(RateLimiter::class)
+            ->addArgument(AuditLogger::class)
+            ->addArgument(AuthNotifier::class);
     }
 
     /**

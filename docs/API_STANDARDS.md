@@ -1,6 +1,6 @@
 # API Standards
 
-Status: **Implemented in Phase 01** for envelope, errors, versioning, request ids and health. Auth, pagination, rate limiting and idempotency headers are **Planned** (noted per section).
+Status: **Implemented in Phase 01** for envelope, errors, versioning, request ids and health; **Phase 03** added authentication (cookie sessions + CSRF), authorization, rate limiting and list pagination. Idempotency headers are **Planned**.
 
 ## 1. Versioning
 
@@ -25,7 +25,7 @@ Status: **Implemented in Phase 01** for envelope, errors, versioning, request id
 }
 ```
 
-Lists (Planned): `data` is an array; `meta.pagination = { "page", "per_page", "total", "total_pages" }`.
+Lists (Implemented in Phase 03): `data` is an array; `meta.pagination = { "page", "per_page", "total", "total_pages" }`; query `?page=` (1-based) and `?per_page=` (1–100, default 20).
 
 ## 4. Error envelope
 
@@ -51,13 +51,13 @@ Lists (Planned): `data` is an array; `meta.pagination = { "page", "per_page", "t
 | HTTP | code | When |
 |---|---|---|
 | 400 | `BAD_REQUEST` | Malformed request |
-| 401 | `UNAUTHENTICATED` | Missing/invalid credentials (Phase 03) |
+| 401 | `UNAUTHENTICATED` | No valid session for a protected route (Phase 03); the SPA sends the user to sign in |
 | 403 | `FORBIDDEN` | Authenticated but not allowed |
 | 404 | `NOT_FOUND` | Unknown route or resource |
 | 405 | `METHOD_NOT_ALLOWED` | Wrong verb; `Allow` header lists valid ones |
 | 409 | `CONFLICT` | State conflict (e.g. idempotency key reused with a different payload) |
 | 422 | `VALIDATION_FAILED` | Input validation; `details.fields` holds field → rule → message |
-| 429 | `RATE_LIMITED` | Rate limit hit (Planned) |
+| 429 | `RATE_LIMITED` | Too many attempts (Phase 03); `Retry-After` header and `details.retry_after` (seconds) |
 | other 4xx | `REQUEST_ERROR` | |
 | 500 | `INTERNAL_ERROR` | Unexpected failure |
 | 503 | `SERVICE_UNAVAILABLE` | Dependency down (readiness) |
@@ -65,6 +65,10 @@ Lists (Planned): `data` is an array; `meta.pagination = { "page", "per_page", "t
 | 503 | `TENANT_UNAVAILABLE` | Store provisioning / in error / its database unreachable / registry down; `Retry-After: 300` |
 | 503 | `TENANT_SUSPENDED` | Store suspended; `Retry-After: 300` |
 | 401 | `INVALID_SIGNATURE` | Internal API: missing, invalid, expired or replayed HMAC signature |
+| 401 | `INVALID_CREDENTIALS` | Login failed: unknown email, wrong password, locked or disabled account (one message for all) |
+| 403 | `EMAIL_NOT_VERIFIED` | Customer login with the right password before the email was confirmed |
+| 400 | `INVALID_TOKEN` | Invitation / reset / verification link unknown, expired, already used, or for another purpose, realm or store |
+| 403 | `CSRF_TOKEN_MISMATCH` | Unsafe request without a valid `X-CSRF-Token` header matching the `csrfToken` cookie |
 
 Client-side only (frontend `ApiError`): `NETWORK_ERROR`, `INVALID_RESPONSE`.
 
@@ -89,10 +93,9 @@ Route it explicitly in `config/routes.php` inside the `Api/V1` prefix. Connect i
 
 | Topic | Phase |
 |---|---|
-| Authentication (session for admin web, tokens for API), authorization policies | 03 |
 | `Idempotency-Key` header for retryable POSTs (backed by `idempotency_keys` / tenant equivalent) | first consumer (02/13/15) |
-| Rate limiting on sensitive endpoints | 03 |
-| Pagination, filtering, sorting conventions | 04/07 |
+| Filtering and sorting conventions | 04/07 |
+| API tokens for POS / mobile | 21/24 |
 | Webhook signature verification | 15/24 |
 | OpenAPI description | when first non-health resource ships |
 
@@ -109,9 +112,59 @@ Health responses never include hosts, database names, usernames or error text.
 
 | Method | Path | Host | Auth | Response |
 |---|---|---|---|---|
-| GET/HEAD | `/api/v1/tenant` | store host | none (until Phase 03) | 200 `{"data":{"display_name":"Alpha Store","status":"active","host":"alpha.shopify.local","primary_host":"alpha.shopify.local"}}` · 404 `TENANT_NOT_FOUND` on the platform host |
+| GET/HEAD | `/api/v1/tenant` | store host | none (stays public in Phase 03: name, status and hosts only) | 200 `{"data":{"display_name":"Alpha Store","status":"active","host":"alpha.shopify.local","primary_host":"alpha.shopify.local"}}` · 404 `TENANT_NOT_FOUND` on the platform host |
 | GET/HEAD | `/api/v1/health/ready` | any | none | on a store host the report also contains `tenant_database` |
 | PUT | `/api/internal/v1/tenants/{uuid}` | platform host only (404 elsewhere) | HMAC signature | 200 `{"data":{"result":"applied"\|"ignored_stale","registry_version":N}}` · 401 `INVALID_SIGNATURE` · 409 `CONFLICT` · 422 `VALIDATION_FAILED`. Full spec: [REGISTRY_CONTRACT.md](REGISTRY_CONTRACT.md) |
-| POST | `/api/internal/v1/tenants/{uuid}/setup` | platform host only | HMAC signature | runs tenant migrations with the tenant's migration account · 200 `{"data":{"result":"migrated"}}` · 404 unregistered · 503 failure ([REGISTRY_CONTRACT.md §11](REGISTRY_CONTRACT.md#11-tenant-setup-schema-api)) |
+| POST | `/api/internal/v1/tenants/{uuid}/setup` | platform host only | HMAC signature | runs tenant migrations with the tenant's migration account · 200 `{"data":{"result":"migrated","owner":"invited"}}` (Phase 03: optional `owner` block) · 404 unregistered · 503 failure ([REGISTRY_CONTRACT.md §11](REGISTRY_CONTRACT.md#11-tenant-setup-schema-api)) |
 
 The tenant is always resolved from the `Host` header. Clients must never send tenant ids or database names; any such header, query or body value is ignored.
+
+## 9. Authentication (Phase 03)
+
+Design: [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md).
+
+- **Sessions, not tokens**: store admins and customers sign in with email + password and get an HttpOnly session cookie (`STAFFSESSID` / `CUSTSESSID`). Clients send it automatically (`credentials: 'same-origin'`).
+- **CSRF**: every POST/PUT/PATCH/DELETE under `/api/v1` needs `X-CSRF-Token` equal to the (decoded) `csrfToken` cookie; the admin page provides it in `<meta name="csrf-token">`. Login included.
+- **Store hosts only**: `/api/v1/admin/*` and `/api/v1/customer/*` are 404 on the platform host.
+- **Every route declares `_permission`** in `config/routes.php`: a permission code (403 `FORBIDDEN` without it), `authenticated` (401 without a session) or `public`. A route without it is denied, and a test fails.
+- Public endpoints that could reveal whether an email exists (forgot password, register, resend verification) always answer **202** with the same message.
+
+## 10. Endpoints (Phase 03)
+
+**Store admins** — `/api/v1/admin` (store host; staff session only):
+
+| Method | Path | `_permission` | Response |
+|---|---|---|---|
+| POST | `/auth/login` `{email, password}` | public | 200 `{"data":{"user":{uuid,email,name,realm,role{code,name},permissions[]}}}` + `STAFFSESSID` · 401 `INVALID_CREDENTIALS` · 429 |
+| POST | `/auth/logout` | authenticated | 200 `{"data":{"signed_out":true}}`, cookie expired |
+| GET | `/auth/me` | authenticated | 200 `{"data":{"user":{…}}}` |
+| POST | `/auth/password/forgot` `{email}` | public | 202 (always) |
+| POST | `/auth/password/reset` `{token, password}` | public | 200 · 400 `INVALID_TOKEN` · 422 |
+| POST | `/auth/invitation/accept` `{token, password, name?}` | public | 200 `{"data":{"user":{…},"message":…}}` · 400 · 422 |
+| POST | `/auth/password/change` `{current_password, password}` | `account.self` | 200 (other sessions signed out) · 422 |
+| GET | `/staff?status=&role=&q=&page=&per_page=` | `staff.view` | 200 list + `meta.pagination` |
+| POST | `/staff` `{email, name, role_code}` | `staff.manage` | 201 (invitation emailed) · 409 email taken · 422 |
+| PATCH | `/staff/{uuid}` `{role_code?, status?}` | `staff.manage` | 200 · 403 self / Super Admin grant · 409 last Super Admin · 404 |
+| POST | `/staff/{uuid}/resend-invitation` | `staff.manage` | 200 · 409 not invited |
+| GET | `/roles` | `roles.view` | 200 roles: `code, name, description, is_system` (true only for Super Admin), `is_locked, staff_count, permissions[]` |
+| GET | `/permissions` | `roles.view` | 200 permission catalog: `code, label, group, description, reserved` |
+| POST | `/roles` `{name, description?, permissions[]}` | `roles.manage` | 201 new role · 422 empty/duplicate name, unknown or reserved permission |
+| PATCH | `/roles/{code}` `{name?, description?, permissions?}` | `roles.manage` | 200 · 422 Super Admin locked, reserved permission · 404 |
+| DELETE | `/roles/{code}` | `roles.manage` | 200 `{"data":{"deleted":"<code>"}}` · 409 role in use · 422 Super Admin |
+| GET | `/audit-events?action=&actor_type=&page=&per_page=` | `audit.view` | 200 list, newest first |
+
+`staff.*`, `roles.*` and `audit.view` belong to the **Super Admin (Owner)** role only.
+
+**Customers** — `/api/v1/customer` (store host; customer session only):
+
+| Method | Path | `_permission` | Response |
+|---|---|---|---|
+| POST | `/auth/register` `{email, password, first_name, last_name?}` | public | 202 (always; verification email for new accounts) · 422 · 429 |
+| POST | `/auth/verify-email` `{token}` | public | 200 · 400 `INVALID_TOKEN` |
+| POST | `/auth/resend-verification` `{email}` | public | 202 (always) |
+| POST | `/auth/login` `{email, password}` | public | 200 `{"data":{"customer":{…}}}` + `CUSTSESSID` · 401 · 403 `EMAIL_NOT_VERIFIED` · 429 |
+| POST | `/auth/logout` | authenticated | 200 |
+| GET | `/auth/me` | authenticated | 200 |
+| POST | `/auth/password/forgot`, `/auth/password/reset` | public | as for store admins |
+
+**Platform super admin** — `/api/internal/v1/tenants/{uuid}/staff…` and `/roles` (platform host, HMAC + signed `X-Platform-Actor`): [REGISTRY_CONTRACT.md §12](REGISTRY_CONTRACT.md).

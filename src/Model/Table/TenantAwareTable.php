@@ -23,6 +23,10 @@ abstract class TenantAwareTable extends Table
      */
     public static function defaultConnectionName(): string
     {
+        // The `tenant` connection is registered lazily on first use; the Table locator looks it
+        // up by name before the table exists, so open (and verify) it here. Throws without a tenant.
+        TenantConnectionManager::connection();
+
         return TenantConnectionManager::CONNECTION;
     }
 

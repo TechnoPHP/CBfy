@@ -5,7 +5,7 @@
 | Database | Purpose | Status |
 |---|---|---|
 | `ecommerce_core_dev` / `_test` (core) | Platform-level, **non-tenant** data owned by the ecommerce app: idempotency/nonces, local tenant registry copy (`tenants`, `tenant_domains`) | **Implemented** (Phases 01–02) |
-| `tnt_<websitename>[_N]` (one per tenant) | All tenant business data. Created by the Onboarding app (dev: `bin/cake tenant provision-dev`); schema from `config/Migrations/Tenant` | **Implemented** (Phase 02: databases, accounts, migration runner; no business tables yet) |
+| `tnt_<websitename>[_N]` (one per tenant) | All tenant business data. Created by the Onboarding app (dev: `bin/cake tenant provision-dev`); schema from `config/Migrations/Tenant` | **Implemented** (Phase 02: databases, accounts, migration runner; Phase 03: roles, store admins, customers, auth tokens, sessions, audit log) |
 | Onboarding `master` registry | Tenant lifecycle, owned by the SaaS Onboarding app | External; pushes signed state to ecommerce ([REGISTRY_CONTRACT.md](REGISTRY_CONTRACT.md)) |
 
 Never put tenant business records in the core database.
@@ -36,7 +36,7 @@ Setup: `scripts/sql/phase01_create_core_databases.sql` and (dev/test) `scripts/s
 
 - Core: `config/Migrations/`, run with `composer migrate` (migrator account).
   `composer migrate:rollback`, `composer migrate:status`.
-- Tenant: `config/Migrations/Tenant/` (no migrations yet), run per tenant with that tenant's migrator account: `bin/cake tenant migrate --tenant <uuid>` or `--all`.
+- Tenant: `config/Migrations/Tenant/`, run per tenant with that tenant's migrator account: `bin/cake tenant migrate --tenant <uuid>` or `--all` (also run by the signed setup API). After every run the system roles are synced from code (`RoleCatalog::sync()`).
 - File name `YYYYMMDDHHMMSS_VerbNoun.php`; prefer reversible `change()`; irreversible migrations must say so in their docblock.
 - Every migration is run → rolled back → run again before merge (CI does this for core).
 - Review generated SQL before production; never edit an applied migration, add a new one.
@@ -93,3 +93,69 @@ Local, encrypted copy of the tenant registry. Written only by `TenantRegistryWri
 | created, modified | DATETIME | no | |
 
 `idempotency_keys` is also used for signed-request nonces: scope `registry.push`, key `<keyId>:<nonce>`, expires after 10 minutes.
+
+## 6. Tenant database tables — Implemented, Phase 03
+
+First real tenant tables (`config/Migrations/Tenant/20261203200000…200300`). They exist in **every** `tnt_*` database; nothing here ever references another tenant. All `utf8mb4_0900_ai_ci`, InnoDB, `created`/`modified` UTC. Design and rules: [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md).
+
+### `roles`
+| Column | Type | Notes |
+|---|---|---|
+| id | INT UNSIGNED PK | |
+| code | VARCHAR(50) | unique `uq_roles_code` (`super_admin`, store roles `custom_<name>`) |
+| name, description | VARCHAR(100), VARCHAR(255) NULL | name unique `uq_roles_name` (Addendum A) |
+| scope | VARCHAR(20) | `store` (dealer roles: Phase 10) |
+| is_system | BOOL | 1 only for Super Admin (Owner), upserted from `App\Auth\RoleCatalog` after every tenant migration; every store-created role has 0 (Addendum B). `is_customized` (Addendum A) was removed by `DropRoleCustomization`. |
+| sort_order | INT | catalog order |
+
+### `role_permissions`
+PK (`role_id`, `permission`); `role_id` FK → `roles.id` ON DELETE CASCADE. `permission` = code from `App\Auth\Permission` (VARCHAR(100)). Written by `RoleCatalog::sync()` (Super Admin) and `RoleService` (roles created by the Super Admin).
+
+### `staff_users` (store admins)
+| Column | Type | Notes |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| uuid | CHAR(36) | public id, unique |
+| email | VARCHAR(254) | lowercase, unique `uq_staff_users_email` (per store) |
+| name | VARCHAR(120) | |
+| password_hash | VARCHAR(255) NULL | argon2id; NULL until the invitation is accepted |
+| status | VARCHAR(20) | `invited` / `active` / `disabled`; indexed |
+| role_id | INT UNSIGNED | FK → `roles.id` ON DELETE RESTRICT (one role per admin) |
+| last_login_at, password_changed_at, locked_until | DATETIME NULL | |
+| failed_logins | INT UNSIGNED | lockout counter (reset on success) |
+
+### `customers` (authentication core; Phase 10 adds profiles, addresses, companies)
+Same pattern: `uuid`, `email` (unique, lowercase), `first_name`, `last_name`, `password_hash` (argon2id, NOT NULL), `status` (`pending_verification` / `active` / `disabled`), `email_verified_at`, `last_login_at`, `password_changed_at`, `failed_logins`, `locked_until`.
+
+### `staff_auth_tokens` / `customer_auth_tokens`
+| Column | Type | Notes |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| staff_user_id / customer_id | BIGINT UNSIGNED | FK → account, ON DELETE CASCADE |
+| purpose | VARCHAR(30) | staff: `invitation`, `password_reset`; customer: `password_reset`, `email_verification` |
+| token_hash | CHAR(64) | SHA-256 of the raw token; unique. The raw token exists only in the email link |
+| expires_at, used_at | DATETIME, DATETIME NULL | single use; issuing a new token sets `used_at` on older unused ones |
+
+### `staff_sessions` / `customer_sessions`
+| Column | Type | Notes |
+|---|---|---|
+| id | CHAR(64) PK | SHA-256 of the session cookie value |
+| staff_user_id / customer_id | BIGINT UNSIGNED | FK → account, ON DELETE CASCADE; indexed (revoke-all) |
+| tenant_uuid | VARCHAR(50) | the session is refused if it does not match the store serving the request |
+| expires | INT UNSIGNED | idle expiry (unix); indexed (garbage collection) |
+| absolute_expires | INT UNSIGNED | hard end of the session |
+| ip, user_agent | VARCHAR(45), VARCHAR(255) NULL | for the user's own reference / audits |
+
+### `audit_events`
+| Column | Type | Notes |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| occurred_at | DATETIME | indexed |
+| actor_type | VARCHAR(20) | `staff` / `customer` / `platform` / `system` |
+| actor_ref | VARCHAR(64) NULL | staff/customer id, Onboarding user id (platform), NULL for anonymous |
+| action | VARCHAR(64) | e.g. `staff.login.failed`; index (`action`, `occurred_at`) |
+| target_type, target_id | VARCHAR(40), VARCHAR(64) NULL | |
+| ip, request_id | VARCHAR(45), VARCHAR(64) NULL | |
+| metadata | JSON NULL | never secrets (filtered by `AuditLogger`) |
+
+Append-only by convention (the application never updates or deletes rows). Retention policy: to be decided before production (likely Phase 25).

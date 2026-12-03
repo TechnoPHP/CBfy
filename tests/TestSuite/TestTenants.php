@@ -7,6 +7,8 @@ use App\Tenancy\Provisioning\DevTenantProvisioner;
 use App\Tenancy\Registry\TenantRegistryWriter;
 use App\Tenancy\TenancyFactory;
 use App\Tenancy\TenantDatabaseNamer;
+use App\Tenancy\TenantMigrator;
+use PDO;
 use PHPUnit\Framework\Assert;
 use Throwable;
 
@@ -113,6 +115,82 @@ final class TestTenants
         ]);
 
         return ['uuid' => $t['uuid'], 'host' => $t['host'], 'db' => $t['db']];
+    }
+
+    /**
+     * Drops every table of a test tenant database (with its migration account), so the next
+     * tenant migration run builds the schema from scratch.
+     *
+     * @param string $key ALPHA or BETA.
+     * @return void
+     */
+    public static function emptySchema(string $key): void
+    {
+        $pdo = self::pdo($key);
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        $tables = $pdo->query('SHOW TABLES');
+        foreach ($tables !== false ? $tables->fetchAll(PDO::FETCH_COLUMN) : [] as $table) {
+            $pdo->exec('DROP TABLE IF EXISTS `' . str_replace('`', '', (string)$table) . '`');
+        }
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+    }
+
+    /**
+     * Migrates a test tenant database (Phase 03+ schema) with its migration account.
+     *
+     * @param string $key ALPHA or BETA.
+     * @return void
+     */
+    public static function migrate(string $key): void
+    {
+        $t = self::get($key);
+        $record = TenancyFactory::registry()->findByUuid($t['uuid']);
+        if ($record === null) {
+            Assert::fail("Register test tenant {$key} before migrating it.");
+        }
+        (new TenantMigrator(TenancyFactory::cipher()))->migrate($record);
+    }
+
+    /**
+     * Removes all auth/audit rows from a migrated test tenant (tests start from an empty store).
+     *
+     * @param string $key ALPHA or BETA.
+     * @return void
+     */
+    public static function truncateAuthTables(string $key): void
+    {
+        $pdo = self::pdo($key);
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach (
+            [
+                'staff_sessions', 'staff_auth_tokens', 'staff_users',
+                'customer_sessions', 'customer_auth_tokens', 'customers', 'audit_events',
+            ] as $table
+        ) {
+            $pdo->exec("DELETE FROM `{$table}`");
+        }
+        // Addendum B: only Super Admin is built in; roles created by a test do not survive it.
+        $pdo->exec("DELETE rp FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.code <> 'super_admin'");
+        $pdo->exec("DELETE FROM roles WHERE code <> 'super_admin'");
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+    }
+
+    /**
+     * PDO on a test tenant database with its MIGRATION account (DDL + DML).
+     *
+     * @param string $key ALPHA or BETA.
+     * @return \PDO
+     */
+    public static function pdo(string $key): PDO
+    {
+        $t = self::get($key);
+
+        return new PDO(
+            sprintf('mysql:host=%s;port=%d;dbname=%s', env('DB_HOST', '127.0.0.1'), (int)env('DB_PORT', '3306'), $t['db']),
+            $t['migrator_user'],
+            $t['migrator_password'],
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
     }
 
     /**

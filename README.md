@@ -7,7 +7,7 @@ CakePHP 5.4 backend, React 19 + TypeScript + Bootstrap 5.3 frontend, MySQL 8.4, 
 - Phase briefs: [docs/claude-spec/phases/](docs/claude-spec/phases/)
 - Progress: [docs/IMPLEMENTATION/PHASE_TRACKER.md](docs/IMPLEMENTATION/PHASE_TRACKER.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · API: [docs/API_STANDARDS.md](docs/API_STANDARDS.md) · Security: [docs/SECURITY.md](docs/SECURITY.md)
-- Tenancy: [docs/TENANT_ARCHITECTURE.md](docs/TENANT_ARCHITECTURE.md) · Onboarding contract: [docs/REGISTRY_CONTRACT.md](docs/REGISTRY_CONTRACT.md) · Dependencies: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
+- Tenancy: [docs/TENANT_ARCHITECTURE.md](docs/TENANT_ARCHITECTURE.md) · Sign-in & permissions: [docs/AUTH_ARCHITECTURE.md](docs/AUTH_ARCHITECTURE.md) · Onboarding contract: [docs/REGISTRY_CONTRACT.md](docs/REGISTRY_CONTRACT.md) · Dependencies: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
 
 ## Quick start (local)
 
@@ -25,6 +25,9 @@ cd frontend && npm ci && npm run build && cd ..
 # 4. local stores (dev only; needs the provisioner account, see DEPLOYMENT.md)
 bin/cake tenant provision-dev alpha.shopify.local --display-name "Alpha Store"
 bin/cake tenant migrate --all
+# 4b. the store's first admin (Super Admin / Owner): emails a set-password link,
+#     which lands in tmp/mail/*.eml in development (MAIL_TRANSPORT=file)
+bin/cake user invite-owner --tenant <uuid from "bin/cake tenant list"> --email you@example.com --name "Your Name"
 # 5. run
 bin/cake server -p 8765
 curl -H "Host: alpha.shopify.local" http://localhost:8765/api/v1/tenant

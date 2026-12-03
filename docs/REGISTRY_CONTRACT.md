@@ -79,8 +79,11 @@ X-Signature: <hex HMAC-SHA256>
 
 ```
 canonical = METHOD + "\n" + PATH[?QUERY] + "\n" + TIMESTAMP + "\n" + NONCE + "\n" + hex(sha256(raw body bytes))
+            [ + "\n" + X-Platform-Actor ]      (Phase 03: only when that header is sent, see §12)
 signature = hex(HMAC-SHA256(secret, canonical))
 ```
+
+- GET requests are signed with an empty body (`hex(sha256(""))`).
 
 - `METHOD` uppercase (`PUT`); `PATH` exactly as requested (`/api/internal/v1/tenants/<uuid>`), plus `?query` if present.
 - Sign the **exact bytes** you send. Do not re-encode the JSON after signing.
@@ -199,12 +202,38 @@ Added 2026-12-03 as the local replacement for Onboarding's external "tenant-setu
 
 ```
 POST https://<platform host>/api/internal/v1/tenants/{uuid}/setup
-(same signing headers as §5; body "{}")
+(same signing headers as §5)
+body: {}  or  {"owner": {"name": "Olive Owner", "email": "olive@example.com"}}
 ```
 
 - The tenant must already be registered by a push (§4), otherwise 404.
-- Runs the ecommerce tenant migrations (`config/Migrations/Tenant`) on the tenant database with the tenant's **migration** account. Idempotent.
-- 200 `{"data":{"result":"migrated"}}` · 401 `INVALID_SIGNATURE` · 404 · 503 (migration failure; retry).
-- No owner data (name, email, password hash) is sent or stored; store-admin accounts are created in Phase 03.
+- Runs the ecommerce tenant migrations (`config/Migrations/Tenant`) on the tenant database with the tenant's **migration** account, then syncs the store-admin roles from code. Idempotent.
+- **Owner (Phase 03, decision P3-D2)**: with an `owner` block, the store's first **Super Admin (Owner)** is created as an *invited* account and the store emails a single-use link (72 h) to set the password. If the store already has a Super Admin nothing happens, so retries are safe. Works while the store is still `provisioning`. No password or hash is ever sent.
+- 200 `{"data":{"result":"migrated","owner":"invited"}}` with `owner` = `invited` | `exists` | `invalid` (bad name/email, or the email belongs to another store admin) | `failed` | `not_requested`. An owner problem never fails the setup; fix it from the Onboarding "Store admins" tab (§12) or with `bin/cake user invite-owner` in the ecommerce app.
+- 401 `INVALID_SIGNATURE` · 404 · 503 (migration failure; retry).
 
-Onboarding flow when `Ecommerce.registry` is configured (`TenantDBCloneService::setupViaEcommerce()`): synchronous push → setup → the same completion steps as the old setup-service callback (`db_status=active`, tenant status 3, CDN template copy, DNS / local hosts entry). The owner-credential sync to the external service is skipped in this mode.
+Onboarding flow when `Ecommerce.registry` is configured (`TenantDBCloneService::setupViaEcommerce()`): synchronous push → setup (with the store owner's name and email) → the same completion steps as the old setup-service callback (`db_status=active`, tenant status 3, CDN template copy, DNS / local hosts entry). The owner-credential sync to the external service is skipped in this mode: store admins set and change their own passwords in the store.
+
+## 12. Store admins of any store (platform super admin)
+
+Added in Phase 03 (decision P3-D5). **Interim design (P3-D7)**: the user will describe a different flow later; keep clients and server code for this section self-contained.
+
+Platform host only, signed as in §5, and every call **must** send `X-Platform-Actor: <Onboarding user id>` (`[A-Za-z0-9_.@:-]{1,64}`). The header is part of the signature (sixth canonical line), so it cannot be added, removed or changed in transit. Missing actor → 401; changed actor → 401 `INVALID_SIGNATURE`. Each change is recorded in the store's audit log as actor type `platform`, ref = the Onboarding user id.
+
+| Method | Path | Body | Result |
+|---|---|---|---|
+| GET | `/api/internal/v1/tenants/{uuid}/staff` | — | `data`: store admins (`uuid, email, name, status, role{code,name}, last_login_at, created`), `meta.total` |
+| POST | `/api/internal/v1/tenants/{uuid}/staff` | `{email, name, role_code}` | 201, the invited admin (the store emails the invitation) |
+| PATCH | `/api/internal/v1/tenants/{uuid}/staff/{staffUuid}` | `{role_code?, status?: "active"\|"disabled"}` | 200, the updated admin |
+| POST | `/api/internal/v1/tenants/{uuid}/staff/{staffUuid}/resend-invitation` | `{}` | 200 |
+| GET | `/api/internal/v1/tenants/{uuid}/roles` | — | `data`: roles (`code, name, description, is_system, is_locked, staff_count, permissions`) |
+| GET | `/api/internal/v1/tenants/{uuid}/permissions` | — | `data`: permission catalog (`code, label, group, description, reserved`) |
+| POST | `/api/internal/v1/tenants/{uuid}/roles` | `{name, description?, permissions[]}` | 201, the new role |
+| PATCH | `/api/internal/v1/tenants/{uuid}/roles/{code}` | `{name?, description?, permissions?}` | 200, the updated role |
+| DELETE | `/api/internal/v1/tenants/{uuid}/roles/{code}` | — (signed with an empty body) | 200 |
+
+- Same rules as inside the store: the store always keeps at least one non-disabled Super Admin (409 `CONFLICT`), only pending invitations can be re-sent (409), validation errors are 422 `VALIDATION_FAILED` with `details.fields`, unknown admin → 404.
+- Roles (Addenda A/B, decisions P3-D11/P3-D12): Super Admin (Owner) is the only built-in role and is locked (422); every other role is created by the store's Super Admin or here; reserved permissions (`staff.*`, `roles.*`, `audit.view`) can't be given to another role (422); a role in use can't be deleted (409).
+- Only **active** stores are served (suspended / provisioning → 503, terminated / unknown → 404).
+- Never returned: password hashes, tokens, lockout counters.
+- Onboarding: `EcommerceRegistryClient::staff*()` / `role*()`, `StoreAdminsService`, `Admin\StoreAdminsController`; shown as the **Store admins** and **Store roles** tabs on the admin store edit page, for the `super-admin` role only.

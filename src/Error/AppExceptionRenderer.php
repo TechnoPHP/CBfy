@@ -41,7 +41,7 @@ class AppExceptionRenderer extends WebExceptionRenderer
         $error = ApiErrorMapper::map($this->error, (bool)Configure::read('debug'));
 
         $response = $this->withRetryAfter(new Response());
-        if ($this->error instanceof HttpException) {
+        if ($this->error instanceof HttpException || $this->error instanceof ApiException) {
             foreach ($this->error->getHeaders() as $name => $value) {
                 $response = $response->withHeader($name, $value);
             }

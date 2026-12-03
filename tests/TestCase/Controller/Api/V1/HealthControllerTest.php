@@ -92,6 +92,7 @@ class HealthControllerTest extends TestCase
 
     public function testWrongMethodIs405WithAllowHeader(): void
     {
+        $this->enableCsrfToken();
         $this->post('/api/v1/health/live');
 
         $this->assertResponseCode(405);
@@ -99,11 +100,12 @@ class HealthControllerTest extends TestCase
         $this->assertHeaderContains('Allow', 'GET');
     }
 
-    public function testApiIsNotCsrfProtected(): void
+    public function testApiIsCsrfProtectedSincePhase03(): void
     {
-        // A token-less POST must reach the controller (405), not fail CSRF (403).
+        // Phase 03 (cookie sessions): a token-less unsafe request fails CSRF before the controller.
         $this->post('/api/v1/health/ready');
-        $this->assertResponseCode(405);
+        $this->assertResponseCode(403);
+        $this->assertSame('CSRF_TOKEN_MISMATCH', $this->json()['error']['code']);
     }
 
     public function testDebugBlockHiddenWhenDebugOff(): void

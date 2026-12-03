@@ -28,6 +28,7 @@ use SensitiveParameter;
  *   X-Signature            lowercase hex HMAC-SHA256(secret, canonical)
  *
  * canonical = METHOD "\n" PATH[?QUERY] "\n" TIMESTAMP "\n" NONCE "\n" hex(sha256(raw body))
+ *             [ "\n" X-Platform-Actor ]   (only when that header is sent; Phase 03)
  *
  * Nonces are recorded in `idempotency_keys` (scope `registry.push`) AFTER the signature
  * verifies, so unsigned traffic cannot fill the table. Every failure gives the same 401;
@@ -36,6 +37,8 @@ use SensitiveParameter;
 final class RequestSignatureMiddleware implements MiddlewareInterface
 {
     public const NONCE_SCOPE = 'registry.push';
+    /** Onboarding user id of the platform super admin (Phase 03 §8a); covered by the signature. */
+    public const ACTOR_HEADER = 'X-Platform-Actor';
     public const MIN_SECRET_LENGTH = 32;
     private const NONCE_PATTERN = '/^[A-Za-z0-9_-]{16,64}$/';
 
@@ -92,6 +95,8 @@ final class RequestSignatureMiddleware implements MiddlewareInterface
      * @param string $timestamp Unix seconds.
      * @param string $nonce Nonce.
      * @param string $body Raw body.
+     * @param string|null $platformActor X-Platform-Actor header value (Phase 03): when sent, it is
+     *   appended as a sixth line, so it cannot be added, removed or changed without the key.
      * @return string
      */
     public static function canonical(
@@ -100,9 +105,12 @@ final class RequestSignatureMiddleware implements MiddlewareInterface
         string $timestamp,
         string $nonce,
         string $body,
+        ?string $platformActor = null,
     ): string {
-        return strtoupper($method) . "\n" . $pathAndQuery . "\n" . $timestamp . "\n" . $nonce . "\n"
+        $canonical = strtoupper($method) . "\n" . $pathAndQuery . "\n" . $timestamp . "\n" . $nonce . "\n"
             . hash('sha256', $body);
+
+        return $platformActor === null || $platformActor === '' ? $canonical : $canonical . "\n" . $platformActor;
     }
 
     /**
@@ -149,7 +157,14 @@ final class RequestSignatureMiddleware implements MiddlewareInterface
         $pathAndQuery = $uri->getPath() . ($uri->getQuery() !== '' ? '?' . $uri->getQuery() : '');
         $expected = self::sign(
             $this->keys[$keyId],
-            self::canonical($request->getMethod(), $pathAndQuery, $timestamp, $nonce, $body),
+            self::canonical(
+                $request->getMethod(),
+                $pathAndQuery,
+                $timestamp,
+                $nonce,
+                $body,
+                $request->getHeaderLine(self::ACTOR_HEADER),
+            ),
         );
         if (!hash_equals($expected, $signature)) {
             $this->deny('signature_mismatch', $keyId);

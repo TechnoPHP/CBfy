@@ -10,8 +10,9 @@ use Cake\Event\EventInterface;
 /**
  * Serves the HTML shell for the React store-administration app.
  *
- * Phase 01: unauthenticated (no data is rendered server-side; the page only
- * calls the public health API). Phase 03 adds authentication in beforeFilter.
+ * The shell itself is public (it renders no data); the SPA signs in through
+ * /api/v1/admin/auth and every API call is authenticated and authorized server-side
+ * (Phase 03). The page carries the CSRF token in a meta tag.
  */
 class SpaController extends Controller
 {
@@ -40,7 +41,12 @@ class SpaController extends Controller
         $this->response = $this->response
             ->withHeader('X-Frame-Options', 'DENY')
             ->withHeader('X-Content-Type-Options', 'nosniff')
-            ->withHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+            ->withHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->withHeader('Cache-Control', 'no-store');
         $this->set('title', ($tenant->displayName ?? 'Store') . ' admin');
+        // Phase 03: the SPA sends this as X-CSRF-Token on unsafe API calls (the csrfToken
+        // cookie itself stays HttpOnly).
+        $csrf = $this->request->getAttribute('csrfToken');
+        $this->set('csrfToken', is_string($csrf) ? $csrf : '');
     }
 }

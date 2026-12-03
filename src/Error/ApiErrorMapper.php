@@ -3,8 +3,11 @@ declare(strict_types=1);
 
 namespace App\Error;
 
+use Authentication\Authenticator\UnauthenticatedException;
+use Authorization\Exception\Exception as AuthorizationException;
 use Cake\Core\Exception\HttpErrorCodeInterface;
 use Cake\Http\Exception\HttpException;
+use Cake\Http\Exception\InvalidCsrfTokenException;
 use Throwable;
 
 /**
@@ -35,6 +38,11 @@ final class ApiErrorMapper
             $code = $exception->getErrorCode();
             $message = $exception->getMessage();
             $details = $exception->getDetails();
+        } elseif ($exception instanceof InvalidCsrfTokenException) {
+            $code = ErrorCode::CSRF_TOKEN_MISMATCH;
+            $message = 'Missing or invalid CSRF token. Reload the page and try again.';
+        } elseif ($exception instanceof AuthorizationException || $exception instanceof UnauthenticatedException) {
+            // Plugin messages name the policy and the request target: keep the generic text.
         } elseif ($status < 500 && $exception instanceof HttpException && $exception->getMessage() !== '') {
             $message = $exception->getMessage();
         }

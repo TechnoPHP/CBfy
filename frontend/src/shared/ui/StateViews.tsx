@@ -41,6 +41,16 @@ export function ErrorState({ title = 'Something went wrong', message, requestId,
   )
 }
 
+/** 403: the signed-in user may not see this screen (the server refused or the role lacks the permission). */
+export function ForbiddenState({ message = 'You do not have permission to view this page.' }: { message?: string }) {
+  return (
+    <div className="alert alert-warning" role="alert">
+      <h2 className="h6 alert-heading mb-1">Not allowed</h2>
+      <p className="mb-0">{message}</p>
+    </div>
+  )
+}
+
 interface EmptyStateProps {
   title: string
   children?: ReactNode

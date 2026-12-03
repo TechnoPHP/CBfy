@@ -38,11 +38,41 @@ final class TenantScope
      */
     public function run(string $tenantUuid, callable $callback): mixed
     {
+        return $this->enter($tenantUuid, $callback, false);
+    }
+
+    /**
+     * Like run(), but for provisioning work on a store that is not active yet (the signed
+     * setup API creating the first Owner while the store is `provisioning`). Only terminated
+     * tenants are refused. Never use this for customer- or staff-facing work.
+     *
+     * @template T
+     * @param string $tenantUuid Tenant uuid.
+     * @param callable(\App\Tenancy\TenantContext): T $callback Work to do for the tenant.
+     * @return T
+     */
+    public function runForProvisioning(string $tenantUuid, callable $callback): mixed
+    {
+        return $this->enter($tenantUuid, $callback, true);
+    }
+
+    /**
+     * @template T
+     * @param string $tenantUuid Tenant uuid.
+     * @param callable(\App\Tenancy\TenantContext): T $callback Work.
+     * @param bool $anyLiveStatus Skip the status policy (terminated is still refused).
+     * @return T
+     */
+    private function enter(string $tenantUuid, callable $callback, bool $anyLiveStatus): mixed
+    {
         if (TenantContextHolder::current() !== null || TenantConnectionManager::isActive()) {
             throw new LogicException('TenantScope::run() cannot be nested or used inside a tenant request.');
         }
         $record = $this->registry->findByUuid($tenantUuid) ?? throw new TenantNotFoundException();
-        $rejection = TenantStatusPolicy::rejectionFor($record->status);
+        if ($anyLiveStatus && $record->status === TenantStatus::Terminated) {
+            throw new TenantNotFoundException();
+        }
+        $rejection = $anyLiveStatus ? null : TenantStatusPolicy::rejectionFor($record->status);
         if ($rejection !== null) {
             throw $rejection;
         }

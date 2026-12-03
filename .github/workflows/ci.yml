@@ -130,7 +130,8 @@ jobs:
       - name: Create tenant provisioner account (dev/test only; same script as local dev)
         run: |
           sed "s/'@'localhost'/'@'%'/g; s/''@''localhost''/''@''%''/g" scripts/sql/phase02_create_tenant_provisioner.sql > /tmp/provisioner.sql
-          mysql -h 127.0.0.1 -uroot -pci-root-only \n            -e "SET @prov_pw='${TENANT_PROVISIONER_PASSWORD}'; SOURCE /tmp/provisioner.sql;"
+          mysql -h 127.0.0.1 -uroot -pci-root-only \
+            -e "SET @prov_pw='${TENANT_PROVISIONER_PASSWORD}'; SOURCE /tmp/provisioner.sql;"
       - name: Migrations - migrate, rollback, migrate (core DB, migrator account)
         run: |
           composer migrate
@@ -142,14 +143,20 @@ jobs:
           if mysql -h 127.0.0.1 -uecom_app -p"${DB_PASSWORD}" ecommerce_core_dev -e "CREATE TABLE should_fail (id INT)"; then
             echo "Runtime user was able to run DDL"; exit 1
           fi
-      - name: Tenant commands smoke test (provision-dev, migrate, list; no secrets printed)
+      - name: Tenant commands smoke test (provision-dev, migrate, list, owner invite, sessions-gc; no secrets printed)
         env:
           TENANT_CREDENTIALS_KEY: Y2ktb25seS1rZXktMDEyMzQ1Njc4OWFiY2RlZjAxMjM=
+          MAIL_TRANSPORT: file
         run: |
           bin/cake tenant provision-dev ci.test.local --display-name "CI Store"
           bin/cake tenant migrate --all
           bin/cake tenant list | tee /tmp/tenant-list.txt
           grep -q tnt_ci /tmp/tenant-list.txt
           if grep -q 'v1:' /tmp/tenant-list.txt; then echo 'tenant list printed ciphertext'; exit 1; fi
+          # Phase 03: owner invitation (file mail transport) and session clean-up.
+          UUID=$(awk '/tnt_ci/ {print $2}' /tmp/tenant-list.txt)
+          bin/cake user invite-owner --tenant "$UUID" --email owner@ci.test --name "CI Owner"
+          ls tmp/mail/*.eml
+          bin/cake tenant sessions-gc --all
       - name: PHPUnit
         run: vendor/bin/phpunit

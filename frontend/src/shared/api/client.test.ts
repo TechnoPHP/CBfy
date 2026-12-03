@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiGet } from './client'
+import { ApiError, apiGet, apiPatch, apiPost, fieldErrors, UNAUTHENTICATED_EVENT } from './client'
 
 function mockFetch(status: number, body: unknown, headers: Record<string, string> = {}) {
   const text = typeof body === 'string' ? body : JSON.stringify(body)
@@ -53,5 +53,51 @@ describe('apiRequest', () => {
     mockFetch(200, { unexpected: true })
 
     await expect(apiGet('/x')).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
+})
+
+describe('CSRF and session handling (Phase 03)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.head.querySelector('meta[name="csrf-token"]')?.remove()
+  })
+
+  it('sends the page CSRF token on unsafe requests only', async () => {
+    const meta = document.createElement('meta')
+    meta.name = 'csrf-token'
+    meta.content = 'tok-123'
+    document.head.appendChild(meta)
+    const spy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(JSON.stringify({ data: {}, meta: {} }), { status: 200 }))
+
+    await apiPost('/admin/auth/logout')
+    await apiPatch('/admin/staff/u1', { status: 'disabled' })
+    await apiGet('/admin/auth/me')
+
+    expect(new Headers(spy.mock.calls[0]![1]?.headers).get('X-CSRF-Token')).toBe('tok-123')
+    expect(spy.mock.calls[1]![1]?.method).toBe('PATCH')
+    expect(new Headers(spy.mock.calls[1]![1]?.headers).get('X-CSRF-Token')).toBe('tok-123')
+    expect(new Headers(spy.mock.calls[2]![1]?.headers).has('X-CSRF-Token')).toBe(false)
+  })
+
+  it('announces an expired session, but not a failed login', async () => {
+    const listener = vi.fn()
+    window.addEventListener(UNAUTHENTICATED_EVENT, listener)
+    mockFetch(401, { error: { code: 'INVALID_CREDENTIALS', message: 'x' } })
+    await apiPost('/admin/auth/login').catch(() => undefined)
+    expect(listener).not.toHaveBeenCalled()
+
+    vi.restoreAllMocks()
+    mockFetch(401, { error: { code: 'UNAUTHENTICATED', message: 'x' } })
+    await apiGet('/admin/staff').catch(() => undefined)
+    expect(listener).toHaveBeenCalledOnce()
+    window.removeEventListener(UNAUTHENTICATED_EVENT, listener)
+  })
+
+  it('extracts field errors from a validation failure', () => {
+    const err = new ApiError(422, 'VALIDATION_FAILED', 'x', { fields: { email: ['Bad email.'], other: 'ignored' } })
+    expect(fieldErrors(err)).toEqual({ email: ['Bad email.'] })
+    expect(fieldErrors(new ApiError(400, 'INVALID_TOKEN', 'x'))).toEqual({})
   })
 })

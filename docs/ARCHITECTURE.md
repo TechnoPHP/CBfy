@@ -70,7 +70,7 @@ RequestIdMiddleware → ErrorHandlerMiddleware → TenantResolutionMiddleware �
 - `/api/v{n}/*`: JSON only, standard envelope, errors rendered by `AppExceptionRenderer`.
 - `/admin`, `/admin/*`: HTML shell, React SPA mounts in `#admin-root`.
 - Phase 02: `TenantResolutionMiddleware` resolves the store from the `Host` header via the local registry copy, applies the status policy, and prepares a lazy, verified, request-scoped tenant connection; both are cleared in `finally`. Details: [TENANT_ARCHITECTURE.md](TENANT_ARCHITECTURE.md).
-- Planned (Phase 03): Authentication/Authorization middleware.
+- Implemented (Phase 03): route-scoped authentication (store admins on `/api/v1/admin`, customers on `/api/v1/customer`, separate sessions), CSRF on `/api/v1`, authorization (request policy, `_permission` per route). See [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md).
 
 ## 5. Backend conventions
 

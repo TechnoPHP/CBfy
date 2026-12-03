@@ -19,6 +19,8 @@ use Cake\Cache\Cache;
 use Cake\Cache\Engine\ArrayEngine;
 use Cake\Chronos\Chronos;
 use Cake\Core\Configure;
+use Cake\Mailer\Transport\DebugTransport;
+use Cake\Mailer\TransportFactory;
 use Cake\TestSuite\ConnectionHelper;
 use Migrations\TestSuite\Migrator;
 
@@ -46,6 +48,14 @@ if (!Configure::read('Tenancy.credentialsKey')) {
 Configure::write('Tenancy.registryPushKeys', 'test-key:' . bin2hex(random_bytes(32)));
 Cache::drop('tenant_registry');
 Cache::setConfig('tenant_registry', ['className' => ArrayEngine::class, 'duration' => '+10 minutes']);
+
+// Authentication (Phase 03): in-memory rate limits; mail never leaves the process (tests that
+// look at mail use Cake's EmailTrait, which swaps in TestEmailTransport); http links.
+Cache::drop('rate_limit');
+Cache::setConfig('rate_limit', ['className' => ArrayEngine::class, 'duration' => '+1 day']);
+TransportFactory::drop('default');
+TransportFactory::setConfig('default', ['className' => DebugTransport::class]);
+Configure::write('Auth.urlScheme', 'http');
 
 // Fixate now to avoid one-second-leap-issues
 Chronos::setTestNow(Chronos::now());

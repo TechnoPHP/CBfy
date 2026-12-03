@@ -258,11 +258,11 @@ class TenantsControllerTest extends TestCase
             $t['migrator_password'],
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
         );
-        $pdo->exec('DROP TABLE IF EXISTS cake_migrations');
+        TestTenants::emptySchema(TestTenants::ALPHA);
 
         $this->signedPost('/api/internal/v1/tenants/' . $alpha['uuid'] . '/setup');
         $this->assertResponseCode(200);
-        $this->assertSame(['result' => 'migrated'], $this->json()['data']);
+        $this->assertSame(['result' => 'migrated', 'owner' => 'not_requested'], $this->json()['data']);
         $this->assertSame(1, (int)$pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cake_migrations'")->fetchColumn());
 
         // Idempotent.

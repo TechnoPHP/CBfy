@@ -22,12 +22,12 @@ Status legend: **Implemented** · **Planned (phase)**.
 ## 3. HTTP — Implemented
 
 - Host header validated on **every** request by `TenantResolutionMiddleware`: only platform hosts and active registry domains are served; invalid hosts → 400, unknown → 404. `X-Forwarded-Host` and tenant headers/params are ignored (`trustProxy` off).
-- CSRF (`CsrfProtectionMiddleware`) on the web scope: HttpOnly, SameSite=Lax, Secure outside dev/test. API scope is excluded because it will use token auth (Phase 03); a cookie-authenticated API would need CSRF re-evaluated.
+- CSRF (`CsrfProtectionMiddleware`, double submit) on the web scope **and, since Phase 03, on `/api/v1`** (the API is cookie-session authenticated): HttpOnly cookie, SameSite=Lax, Secure outside dev/test; unsafe methods need `X-CSRF-Token` (the admin page renders the token in a meta tag) → otherwise 403 `CSRF_TOKEN_MISMATCH`. The signed internal API uses no cookies and is exempt.
 - No catch-all routes (`fallbacks()` removed): only explicitly routed actions are reachable.
-- Admin shell: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `noindex`.
+- Admin shell: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Cache-Control: no-store`, `noindex`.
 - API responses: `Cache-Control: no-store`, `nosniff`.
 - HTTPS is required in production (enforced at the load balancer/web server; `APP_FULL_BASE_URL` must be https).
-- Planned (03/25): Content-Security-Policy, HSTS, rate limiting, auth, session hardening.
+- Planned (25): Content-Security-Policy, HSTS. (Authentication, sessions and rate limiting: §10.)
 
 ## 4. Error handling and information leakage — Implemented
 
@@ -45,7 +45,7 @@ Status legend: **Implemented** · **Planned (phase)**.
 ## 6. Frontend — Implemented
 
 - No secrets, tenant ids or DB details in the bundle; the API client sends same-origin credentials only.
-- Hiding UI isn't authorization; the backend enforces access (Phase 03).
+- Hiding UI isn't authorization; the backend enforces access (Phase 03: every admin route declares a permission and is checked server-side).
 
 ## 7. Dependency hygiene
 
@@ -59,4 +59,18 @@ Status legend: **Implemented** · **Planned (phase)**.
 
 ## 9. Not yet covered (tracked)
 
-Authentication, authorization, rate limiting, CSP/HSTS, upload validation, webhook signatures, audit log: phases 03, 06, 15, 24, 25. Tenant isolation tests: implemented in Phase 02 and mandatory for every later phase touching tenant data.
+CSP/HSTS, MFA, upload validation, webhook signatures, API tokens: phases 06, 15, 21/24, 25. Tenant isolation tests: implemented in Phase 02 and mandatory for every later phase touching tenant data; authentication isolation tests (store A credentials, sessions and tokens useless on store B): Phase 03.
+
+## 10. Authentication and authorization — Implemented (Phase 03)
+
+Full design: [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md). Security-relevant points:
+
+- **Server sessions in each store's database**, one system per realm: store admins (`STAFFSESSID`, `staff_sessions`) and customers (`CUSTSESSID`, `customer_sessions`) are fully separate (decision P3-D6). Cookies HttpOnly, host-only, SameSite=Lax, Secure outside dev/test; only the SHA-256 of the session id is stored; new id on every login; idle and absolute timeouts; sessions bound to the store uuid; revoke-all on password reset, disable and role change.
+- **Passwords**: argon2id, rehash on login, 12–200 characters, not containing the email name; unknown accounts verified against a dummy hash (no timing oracle); one 401 message for every login failure.
+- **Abuse limits**: per-account lockout (5 failures → 15 min, doubling to 24 h), per-IP limits on login / forgot / register / token endpoints (429 + `Retry-After`), separate buckets for staff and customers. Counters in the `rate_limit` cache (**Redis before scaling out**).
+- **Tokens** (invitation, reset, verification): 32 random bytes, only the SHA-256 stored, single use, short-lived, newest invalidates older ones, carried in the **URL fragment** (never in server logs or `Referer`), rejected across realms and stores.
+- **Authorization**: deny by default; every admin route declares `_permission` (enforced by a test); `cakephp/authorization` request policy + "every request authorized" check; store-admin management, roles and audit log are reserved for the Super Admin (Owner) role (decision P3-D5) — the role editor refuses to grant them to the roles the Super Admin creates (only Super Admin is built in, Addendum B); the Super Admin role itself can't be edited.
+- **Platform super admin** acts through signed server-to-server calls with a signed `X-Platform-Actor` (no store session; audited as `platform:<id>`), platform host only.
+- **Audit log** per store (`audit_events`): logins, failures, lockouts, password and invitation events, role/status changes; never passwords or tokens.
+- **Email**: production must use `MAIL_TRANSPORT=smtp`; the development file transport writes `.eml` files with live single-use links to `tmp/mail/` (never enable it in production).
+- **No login on the platform host.** Not yet: MFA/SSO (Phase 25), API tokens (21/24).

@@ -1,12 +1,13 @@
 <?php
 
+use App\Mailer\Transport\FileTransport;
 use Cake\Cache\Engine\FileEngine;
 use Cake\Database\Connection;
 use Cake\Database\Driver\Mysql;
 use App\Log\Formatter\RedactingJsonFormatter;
 use Cake\Log\Engine\ConsoleLog;
 use Cake\Log\Engine\FileLog;
-use Cake\Mailer\Transport\MailTransport;
+use Cake\Mailer\Transport\SmtpTransport;
 use function Cake\Core\env;
 
 return [
@@ -127,6 +128,52 @@ return [
     ],
 
     /*
+     * Authentication & authorization (Phase 03, docs/AUTH_ARCHITECTURE.md).
+     * Approved defaults: PHASE_03_PLAN.md §15. Times in seconds.
+     *
+     * - urlScheme: scheme of links in emails (invitation, reset, verification). https in production.
+     * - staff/customer: fully separate session systems (P3-D6): own cookie, own session table.
+     * - lockout: per-account lock after `maxFailures` failures; the lock length doubles on every
+     *   further `maxFailures` failures, up to `maxSeconds`.
+     * - limits: [max attempts, window seconds] per IP / per email (rate_limit cache).
+     */
+    'Auth' => [
+        'urlScheme' => env('APP_URL_SCHEME', 'https'),
+        'staff' => [
+            'cookie' => 'STAFFSESSID',
+            'idleTimeout' => 1800,
+            'absoluteTimeout' => 43200,
+        ],
+        'customer' => [
+            'cookie' => 'CUSTSESSID',
+            'idleTimeout' => 86400,
+            'absoluteTimeout' => 2592000,
+        ],
+        'lockout' => [
+            'maxFailures' => 5,
+            'baseSeconds' => 900,
+            'maxSeconds' => 86400,
+        ],
+        'limits' => [
+            'login_ip' => [20, 900],
+            'forgot_email' => [3, 3600],
+            'forgot_ip' => [10, 3600],
+            'register_ip' => [10, 3600],
+            'register_email' => [3, 3600],
+            'token_ip' => [20, 900],
+        ],
+        'tokenTtl' => [
+            'invitation' => 259200,
+            'password_reset' => 3600,
+            'email_verification' => 172800,
+        ],
+        'password' => [
+            'minLength' => 12,
+            'maxLength' => 200,
+        ],
+    ],
+
+    /*
      * Apply timestamps with the last modified time to static assets (js, css, images).
      * Will append a querystring parameter containing the time the file was modified.
      * This is useful for busting browser caches.
@@ -168,6 +215,20 @@ return [
             'serialize' => true,
             'duration' => '+10 minutes',
             'url' => env('CACHE_TENANT_REGISTRY_URL', null),
+        ],
+
+        /*
+         * Login / reset / register rate limits (Phase 03). Keys are hashed and include the
+         * tenant uuid. File engine is per server: move to Redis before running more than one
+         * web server (same note as tenant_registry).
+         */
+        'rate_limit' => [
+            'className' => FileEngine::class,
+            'prefix' => 'rate_limit_',
+            'path' => CACHE . 'rate_limit' . DS,
+            'serialize' => true,
+            'duration' => '+1 day',
+            'url' => env('CACHE_RATE_LIMIT_URL', null),
         ],
 
         '_cake_translations_' => [
@@ -245,6 +306,9 @@ return [
             // Expected outcomes, not faults (random-host scans would flood the error log).
             \App\Tenancy\Exception\TenantNotFoundException::class,
             \App\Tenancy\Exception\TenantSuspendedException::class,
+            // Phase 03: authentication/authorization failures are audited (audit_events), not errors.
+            \Authentication\Authenticator\UnauthenticatedException::class,
+            \Authorization\Exception\ForbiddenException::class,
         ],
         'log' => true,
         'trace' => true,
@@ -292,24 +356,26 @@ return [
      * 'YourTransport.php', where 'Your' is the name of the transport.
      */
     'EmailTransport' => [
-        'default' => [
-            'className' => MailTransport::class,
-            /*
-             * The keys host, port, timeout, username, password, client and tls
-             * are used in SMTP transports
-             */
-            'host' => 'localhost',
-            'port' => 25,
-            'timeout' => 30,
-            /*
-             * It is recommended to set these options through your environment or app_local.php
-             */
-            //'username' => null,
-            //'password' => null,
-            'client' => null,
-            'tls' => false,
-            'url' => env('EMAIL_TRANSPORT_DEFAULT_URL', null),
-        ],
+        /*
+         * Phase 03: MAIL_TRANSPORT=file (default; development) writes every message as an .eml file
+         * to tmp/mail/ so invitation/reset links can be opened locally. MAIL_TRANSPORT=smtp uses the
+         * SMTP_* settings (required in production). Tests swap in Cake's test transport.
+         */
+        'default' => env('MAIL_TRANSPORT', 'file') === 'smtp'
+            ? [
+                'className' => SmtpTransport::class,
+                'host' => env('SMTP_HOST', 'localhost'),
+                'port' => (int)env('SMTP_PORT', '587'),
+                'timeout' => 30,
+                'username' => env('SMTP_USERNAME', null),
+                'password' => env('SMTP_PASSWORD', null),
+                'client' => null,
+                'tls' => filter_var(env('SMTP_TLS', 'true'), FILTER_VALIDATE_BOOLEAN),
+            ]
+            : [
+                'className' => FileTransport::class,
+                'path' => TMP . 'mail' . DS,
+            ],
     ],
 
     /*
@@ -324,7 +390,7 @@ return [
     'Email' => [
         'default' => [
             'transport' => 'default',
-            'from' => 'you@localhost',
+            'from' => [(string)env('MAIL_FROM_ADDRESS', 'no-reply@shopify.local') => (string)env('MAIL_FROM_NAME', 'Store')],
             /*
              * Will by default be set to config value of App.encoding, if that exists otherwise to UTF-8.
              */
