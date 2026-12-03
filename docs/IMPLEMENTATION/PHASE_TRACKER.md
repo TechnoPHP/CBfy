@@ -7,7 +7,7 @@ A phase is Complete only after the user reviews the completion report and approv
 |---|---|---|---|---|
 | 01 | Foundation & repository architecture | **Complete** (implemented and user-approved 2026-12-02; CI green on acc8f77) | [PHASE_01_PLAN.md](PHASE_01_PLAN.md) | [PHASE_01_RECORD.md](PHASE_01_RECORD.md), [log](PHASE_01_IMPLEMENTATION_LOG.md) |
 | 02 | Tenant resolution & tenant DB connection manager | **Complete** (implemented and user-approved 2026-12-03; incl. Onboarding app changes; CI pending push) | [PHASE_02_PLAN.md](PHASE_02_PLAN.md) | [PHASE_02_RECORD.md](PHASE_02_RECORD.md), [planning log](PHASE_02_PLANNING_LOG.md), [implementation log](PHASE_02_IMPLEMENTATION_LOG.md) |
-| 03 | Authentication & authorization | **Awaiting review** (implemented 2026-12-03 incl. Addenda A/B role management; CI pending push) | [PHASE_03_PLAN.md](PHASE_03_PLAN.md) | [PHASE_03_RECORD.md](PHASE_03_RECORD.md), [planning log](PHASE_03_PLANNING_LOG.md), [implementation log](PHASE_03_IMPLEMENTATION_LOG.md) |
+| 03 | Authentication & authorization | **Awaiting review** (implemented 2026-12-03 incl. Addenda A/B role management; CI green on 3fa5ae6) | [PHASE_03_PLAN.md](PHASE_03_PLAN.md) | [PHASE_03_RECORD.md](PHASE_03_RECORD.md), [planning log](PHASE_03_PLANNING_LOG.md), [implementation log](PHASE_03_IMPLEMENTATION_LOG.md) |
 | 04 | Tenant administration & store configuration | Not started | | |
 | 05 | Theme management | Not started | | |
 | 06 | CMS & visual page builder | Not started | | |

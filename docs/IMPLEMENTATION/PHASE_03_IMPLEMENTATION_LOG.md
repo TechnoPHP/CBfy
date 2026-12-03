@@ -146,3 +146,6 @@ Running record of Phase 03 implementation, written as the work happens. Plan: [P
 ### Fix after commit 2a65083 — CI secrets check (2026-12-03)
 - GitHub CI failed in `scripts/ci/check-no-secrets.sh` on four false positives (a frontend test password, the UI text "Choose a new password", and the constants `STAFF_RESET_PASSWORD` / `CUSTOMER_RESET_PASSWORD` holding page paths). Locally the script had passed because it scans only **tracked** files and the new files were not committed yet. Lesson: run it after `git add`.
 - Fixes: the constants are now `STAFF_RESET_PAGE` / `CUSTOMER_RESET_PAGE`; the title text moved into a `TITLES` map; the script also skips frontend test files (`*.test.ts(x)`, `frontend/src/test/`), like it already skips PHP `tests/`. Verified that a planted `password => '…'` in `src/` and in `frontend/src/` is still caught. PHPStan, auth API tests, frontend typecheck/lint/tests pass.
+
+### CI (2026-12-03)
+- User pushed `main` (up to `3fa5ae6`); GitHub CI passed (user: "done it worked").
