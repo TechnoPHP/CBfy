@@ -13,6 +13,7 @@ Contents:
 8. Status values and the mapping from Onboarding codes
 9. Keys, rotation and environments
 10. Checklist for the Onboarding implementation
+11. Tenant setup (schema) API
 
 ---
 
@@ -182,6 +183,7 @@ Implemented in `onboardai-cake/src/Service/Registry/RegistryPayloadBuilder.php`.
 - Separate keys per environment (dev / staging / production). Never commit them.
 
 ## 10. Checklist for the Onboarding implementation
+11. Tenant setup (schema) API
 
 - [ ] Name databases with §2 (reuse the PSL; check registry **and** server for clashes).
 - [ ] Create `_app` (DML) and `_mig` (DDL) accounts per §3; no `GRANT ALL`; escape `_` in GRANT.
@@ -190,3 +192,19 @@ Implemented in `onboardai-cake/src/Service/Registry/RegistryPayloadBuilder.php`.
 - [ ] Retry on 5xx/network with backoff; never reuse a nonce.
 - [ ] Map internal status codes to §8 values explicitly.
 - [ ] Never log the payload passwords or the signing secret.
+
+## 11. Tenant setup (schema) API
+
+Added 2026-12-03 as the local replacement for Onboarding's external "tenant-setup service" (user decision: the external `api.b3c2.com` service is not used).
+
+```
+POST https://<platform host>/api/internal/v1/tenants/{uuid}/setup
+(same signing headers as §5; body "{}")
+```
+
+- The tenant must already be registered by a push (§4), otherwise 404.
+- Runs the ecommerce tenant migrations (`config/Migrations/Tenant`) on the tenant database with the tenant's **migration** account. Idempotent.
+- 200 `{"data":{"result":"migrated"}}` · 401 `INVALID_SIGNATURE` · 404 · 503 (migration failure; retry).
+- No owner data (name, email, password hash) is sent or stored; store-admin accounts are created in Phase 03.
+
+Onboarding flow when `Ecommerce.registry` is configured (`TenantDBCloneService::setupViaEcommerce()`): synchronous push → setup → the same completion steps as the old setup-service callback (`db_status=active`, tenant status 3, CDN template copy, DNS / local hosts entry). The owner-credential sync to the external service is skipped in this mode.

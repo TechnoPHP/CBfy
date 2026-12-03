@@ -15,6 +15,7 @@ use App\Tenancy\Registry\TenantRegistryInterface;
 use App\Tenancy\Registry\TenantRegistryWriter;
 use App\Tenancy\TenancyFactory;
 use App\Tenancy\TenantConnectionManager;
+use App\Tenancy\TenantMigrator;
 use App\Tenancy\TenantScope;
 use Cake\Core\Configure;
 use Cake\Core\ContainerInterface;
@@ -122,6 +123,9 @@ class Application extends BaseApplication
                 $container->get(CachedTenantRegistry::class),
                 TenancyFactory::platformHosts(),
             );
+        });
+        $container->add(TenantMigrator::class, function () use ($container): TenantMigrator {
+            return new TenantMigrator($container->get(CredentialCipher::class));
         });
         $container->add(TenantScope::class, function () use ($container): TenantScope {
             return new TenantScope(

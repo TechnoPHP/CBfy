@@ -112,5 +112,6 @@ Health responses never include hosts, database names, usernames or error text.
 | GET/HEAD | `/api/v1/tenant` | store host | none (until Phase 03) | 200 `{"data":{"display_name":"Alpha Store","status":"active","host":"alpha.shopify.local","primary_host":"alpha.shopify.local"}}` · 404 `TENANT_NOT_FOUND` on the platform host |
 | GET/HEAD | `/api/v1/health/ready` | any | none | on a store host the report also contains `tenant_database` |
 | PUT | `/api/internal/v1/tenants/{uuid}` | platform host only (404 elsewhere) | HMAC signature | 200 `{"data":{"result":"applied"\|"ignored_stale","registry_version":N}}` · 401 `INVALID_SIGNATURE` · 409 `CONFLICT` · 422 `VALIDATION_FAILED`. Full spec: [REGISTRY_CONTRACT.md](REGISTRY_CONTRACT.md) |
+| POST | `/api/internal/v1/tenants/{uuid}/setup` | platform host only | HMAC signature | runs tenant migrations with the tenant's migration account · 200 `{"data":{"result":"migrated"}}` · 404 unregistered · 503 failure ([REGISTRY_CONTRACT.md §11](REGISTRY_CONTRACT.md#11-tenant-setup-schema-api)) |
 
 The tenant is always resolved from the `Host` header. Clients must never send tenant ids or database names; any such header, query or body value is ignored.

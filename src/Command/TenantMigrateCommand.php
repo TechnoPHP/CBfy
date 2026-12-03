@@ -3,22 +3,16 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Tenancy\CredentialCipher;
 use App\Tenancy\Registry\DatabaseTenantRegistry;
-use App\Tenancy\Registry\TenantRecord;
 use App\Tenancy\TenancyFactory;
-use App\Tenancy\TenantScope;
+use App\Tenancy\TenantMigrator;
 use App\Tenancy\TenantStatus;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
 use Cake\Database\Connection;
-use Cake\Database\Driver\Mysql;
 use Cake\Datasource\ConnectionManager;
-use Migrations\Migrations;
-use PDO;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -31,9 +25,6 @@ use Throwable;
  */
 class TenantMigrateCommand extends Command
 {
-    public const CONNECTION = 'tenant_migrator';
-    public const SOURCE = 'Migrations/Tenant';
-
     /**
      * @return string
      */
@@ -84,7 +75,7 @@ class TenantMigrateCommand extends Command
             $uuids = [(string)$uuid];
         }
 
-        $cipher = TenancyFactory::cipher();
+        $migrator = new TenantMigrator(TenancyFactory::cipher());
         $failed = 0;
         foreach ($uuids as $tenantUuid) {
             $record = $registry->findByUuid($tenantUuid);
@@ -94,7 +85,7 @@ class TenantMigrateCommand extends Command
                 continue;
             }
             try {
-                $this->migrateOne($record, $cipher);
+                $migrator->migrate($record);
                 $io->success("{$tenantUuid} ({$record->dbName}): migrated.");
             } catch (Throwable $e) {
                 $failed++;
@@ -103,48 +94,5 @@ class TenantMigrateCommand extends Command
         }
 
         return $failed === 0 ? static::CODE_SUCCESS : static::CODE_ERROR;
-    }
-
-    /**
-     * @param \App\Tenancy\Registry\TenantRecord $record Record.
-     * @param \App\Tenancy\CredentialCipher $cipher Cipher.
-     * @return void
-     */
-    private function migrateOne(TenantRecord $record, CredentialCipher $cipher): void
-    {
-        $creds = TenantScope::migratorCredentials($record, $cipher);
-        ConnectionManager::drop(self::CONNECTION);
-        ConnectionManager::setConfig(self::CONNECTION, [
-            'className' => Connection::class,
-            'driver' => Mysql::class,
-            'persistent' => false,
-            'host' => $creds->host,
-            'port' => (string)$creds->port,
-            'database' => $creds->database,
-            'username' => $creds->username,
-            'password' => $creds->password,
-            'timezone' => 'UTC',
-            'encoding' => 'utf8mb4',
-            'flags' => [PDO::ATTR_TIMEOUT => 5],
-            'cacheMetadata' => false,
-            'quoteIdentifiers' => false,
-            'log' => false,
-        ]);
-        try {
-            $ok = (new Migrations())->migrate(['connection' => self::CONNECTION, 'source' => self::SOURCE]);
-            if (!$ok) {
-                throw new RuntimeException('Migrations reported failure.');
-            }
-        } finally {
-            try {
-                $conn = ConnectionManager::get(self::CONNECTION);
-                if ($conn instanceof Connection) {
-                    $conn->getDriver()->disconnect();
-                }
-            } catch (Throwable) {
-                // Already gone.
-            }
-            ConnectionManager::drop(self::CONNECTION);
-        }
     }
 }

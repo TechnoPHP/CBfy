@@ -130,3 +130,31 @@ Running record of Phase 02 implementation, written as the work happens. Plan: [P
 
 ### Commit (2026-12-03)
 - Pre-commit secrets check (now scanning the staged files) flagged `'password' => '[REDACTED]'` in `TenantDbCredentials::__debugInfo()` — a false positive, but CI would fail on it; replaced the literal with a class constant. Re-verified: secrets check clean, 176 tests OK, PHPStan/PHPCS clean.
+
+### Apache verification after user restart + hosts entries (2026-12-03)
+- `http://{alpha,beta,gamma}.shopify.local/api/v1/tenant` → own store each; `/admin/system` → 200 on all three.
+- `http://shopify.local/api/v1/health/ready` → 200; `http://shopify.local/admin` → 404 (platform host has no store).
+- `http://alpha.shopify.local/api/v1/health/ready` → `database` + `tenant_database` ok.
+- `enrollnow.local` → 200 (unaffected). Unknown hosts like `nobody.shopify.local` can't be tested via Apache without a hosts entry (no wildcard DNS on Windows); covered by tests and the dev-server check.
+
+### Step 13 — Real store through Onboarding: preparation (2026-12-03)
+- User found no stores in the Onboarding admin: correct, alpha/beta were created by the ecommerce dev command and gamma by a scratch E2E script; nothing was saved in Onboarding's `stores`/`tenants`. User chose option 1: create a real store through Onboarding.
+- Blockers found and user decisions (P2-D9…D11):
+  | ID | Blocker | Decision |
+  |---|---|---|
+  | P2-D9 | `app.base_domain` = example.com | set `shopify.local` (system setting in `enroll_cake`; previous value `example.com`) |
+  | P2-D10 | after DB creation Onboarding POSTs owner name/email/password hash to the external tenant-setup service `api.b3c2.com` | **never use it**; build a local replacement |
+  | P2-D11 | S3 not configured → CDN step fails → DB step never runs | user will provide S3 credentials |
+- Local replacement (P2-D10): the ecommerce app is now the tenant-setup service.
+  - Ecommerce: `src/Tenancy/TenantMigrator.php` (logic moved out of `TenantMigrateCommand`), signed `POST /api/internal/v1/tenants/{uuid}/setup` (`TenantsController::setup`, platform host only, 404 if not pushed yet, runs tenant migrations with `_mig`, idempotent). Tests: setup creates the migrations table in `tnt_testalpha` via the migration account and is idempotent; unknown tenant 404; unsigned 401; store host 404. **179 tests, 595 assertions OK**; PHPCS/PHPStan clean.
+  - Onboarding: `TenantDBCloneService::migrate()` → `setupViaEcommerce()` when `Ecommerce.registry` is configured (sync push → setup → completion); `syncUserCredentials()` is a no-op in that mode (no call to the external service at all); completion steps extracted from `Api\TenantMigrateController::callback()` into `TenantMigrationCompletionService` (callback uses it too); `EcommerceRegistryClient::setup()`. 30 Onboarding registry tests still pass; PHPStan: no new findings beyond the controller's pre-existing ones.
+  - Config: Onboarding `config/app_local.php` (git-ignored) got `Ecommerce.registry` (`url` http://shopify.local, key id/secret = ecommerce `REGISTRY_PUSH_KEYS`; backup kept in the session scratchpad, not in the repo).
+- Docs: `REGISTRY_CONTRACT.md` §11, `API_STANDARDS.md` endpoint row.
+- **Waiting for the user**: S3 credentials in the Onboarding admin settings, then the store-creation run.
+
+### Step 14 — First real store via Onboarding: `delta` (2026-12-03)
+- User created `delta` through the admin "create for client" flow (URL only; no UI button) after entering S3 credentials.
+- Result: Onboarding `stores`: cdn/db/deploy all `active`, progress 100, **`status` still `provisioning`**; `tenants.db.database` = `tnt_delta`, accounts `tnt_delta_app`/`tnt_delta_mig`; ecommerce `tenant list` shows delta (`tnt_delta`, `delta.shopify.local`, status provisioning) — push + setup worked. `registry_sync_states` row `pending` (queued push, no worker running).
+- Gap found (pre-existing in Onboarding): no code sets `stores.status = active` when provisioning finishes, so per P2-D6 ecommerce shows "being set up". Decision requested from the user.
+- Onboarding UI fix on the store page (card padding), see `onboardai-cake/docs/20-build-progress.md`.
+- **P2-D12 (user): stores activate automatically** when all provisioning steps succeed (`TenantMigrationCompletionService::activateIfProvisioned()` in Onboarding, immediate push). Delta activated: Onboarding `active`, sync `synced` 200, ecommerce `tenant list` active; `Host: delta.shopify.local` → store API active, readiness `tenant_database` ok, `/admin/system` 200. Hosts entry for delta must be added manually (Onboarding's debug DNS step can't write the hosts file). Onboarding tests: 33 pass.

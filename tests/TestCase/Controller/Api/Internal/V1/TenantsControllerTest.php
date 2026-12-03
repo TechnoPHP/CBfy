@@ -5,12 +5,14 @@ namespace App\Test\TestCase\Controller\Api\Internal\V1;
 
 use App\Middleware\RequestSignatureMiddleware;
 use App\Test\TestCase\Tenancy\TenantRegistryWriterTest;
+use App\Test\TestSuite\TestTenants;
 use Cake\Cache\Cache;
 use Cake\Core\Configure;
 use Cake\Database\Connection;
 use Cake\Datasource\ConnectionManager;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
+use PDO;
 
 /**
  * PUT /api/internal/v1/tenants/{uuid}: HMAC-signed registry push from Onboarding.
@@ -220,6 +222,70 @@ class TenantsControllerTest extends TestCase
         $this->push(TenantRegistryWriterTest::payload([], 'tnt_two', 'shop.example.com'), uuid: 'push-tenant-2');
         $this->assertResponseCode(409);
         $this->assertSame('CONFLICT', $this->json()['error']['code']);
+    }
+
+    private function signedPost(string $path, string $host = 'localhost'): void
+    {
+        $body = '{}';
+        $ts = (string)time();
+        $nonce = bin2hex(random_bytes(16));
+        $this->_request = [];
+        $this->configRequest([
+            'headers' => [
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+                'X-Signature-Key-Id' => 'test-key',
+                'X-Signature-Timestamp' => $ts,
+                'X-Signature-Nonce' => $nonce,
+                'X-Signature' => RequestSignatureMiddleware::sign(
+                    $this->secret(),
+                    RequestSignatureMiddleware::canonical('POST', $path, $ts, $nonce, $body),
+                ),
+            ],
+            'input' => $body,
+        ]);
+        $this->post("http://{$host}{$path}");
+    }
+
+    public function testSetupRunsTenantMigrationsWithTheMigrationAccount(): void
+    {
+        TestTenants::requireDatabases();
+        $alpha = TestTenants::register(TestTenants::ALPHA);
+        $t = TestTenants::get(TestTenants::ALPHA);
+        $pdo = new PDO(
+            sprintf('mysql:host=%s;port=%d;dbname=%s', env('DB_HOST', '127.0.0.1'), (int)env('DB_PORT', '3306'), $t['db']),
+            $t['migrator_user'],
+            $t['migrator_password'],
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
+        $pdo->exec('DROP TABLE IF EXISTS cake_migrations');
+
+        $this->signedPost('/api/internal/v1/tenants/' . $alpha['uuid'] . '/setup');
+        $this->assertResponseCode(200);
+        $this->assertSame(['result' => 'migrated'], $this->json()['data']);
+        $this->assertSame(1, (int)$pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cake_migrations'")->fetchColumn());
+
+        // Idempotent.
+        $this->signedPost('/api/internal/v1/tenants/' . $alpha['uuid'] . '/setup');
+        $this->assertResponseCode(200);
+    }
+
+    public function testSetupForUnknownTenantIs404(): void
+    {
+        $this->signedPost('/api/internal/v1/tenants/not-registered/setup');
+        $this->assertResponseCode(404);
+    }
+
+    public function testSetupRequiresSignatureAndPlatformHost(): void
+    {
+        $this->_request = [];
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->post('/api/internal/v1/tenants/x/setup');
+        $this->assertResponseCode(401);
+
+        $this->push(TenantRegistryWriterTest::payload());
+        $this->signedPost('/api/internal/v1/tenants/' . self::UUID . '/setup', 'shop.example.com');
+        $this->assertResponseCode(404);
     }
 
     public function testUnsignedOtherMethodsAreRejectedBeforeRouting(): void

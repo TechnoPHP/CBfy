@@ -58,6 +58,11 @@ return function (RouteBuilder $routes): void {
                     ['controller' => 'Tenants', 'action' => 'put'],
                     ['_name' => 'api.internal.v1.tenants.put', 'pass' => ['uuid'], 'uuid' => '[A-Za-z0-9-]{1,50}'],
                 );
+                $v1->connect(
+                    '/tenants/{uuid}/setup',
+                    ['controller' => 'Tenants', 'action' => 'setup'],
+                    ['_name' => 'api.internal.v1.tenants.setup', 'pass' => ['uuid'], 'uuid' => '[A-Za-z0-9-]{1,50}'],
+                );
             });
         });
     });
