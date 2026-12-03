@@ -122,3 +122,12 @@ Completion report: `PHASE_01_RECORD.md`. Tracker: Phase 01 = **Awaiting review**
 - Cause: `bin/cake` was committed as mode 100644. Git on Windows has `core.filemode=false`, so the skeleton's executable bit was lost; Linux runners can't execute `bin/cake` (used by `composer migrate`). Not visible locally because Windows ignores the bit.
 - Fix: `git update-index --chmod=+x bin/cake scripts/ci/check-no-secrets.sh` → 100755.
 - Also reported: GitHub warns that actions/checkout@v4, actions/cache, actions/download-artifact@v4 target the deprecated Node 20 runtime. Left for Dependabot's github-actions update (enabled) rather than guessing version tags.
+
+## Step 19 — CI green on GitHub (run 46891117431, commit acc8f77)
+- All jobs passed: Secrets check · PHP coding standard & PHPStan · Frontend lint/typecheck/tests/build · Backend (MySQL 8.4: DB + least-privilege users created, migrate → rollback → migrate, runtime user DDL denied, PHPUnit).
+- Phase 01 acceptance criteria now verified locally **and** in CI.
+- Dependabot PR `dependabot/npm_and_yarn/frontend/react-router-8.5.3` (run 46890639831, commit 7eb0239): backend job failed at migrations with the same exit-126 cause, because the branch predates the executable-bit fix. Its frontend job passed on react-router 8. Needs a rebase onto `main` (comment `@dependabot rebase` on the PR) before review; it's a major version bump, so it needs review, not auto-merge.
+
+## Step 20 — Phase 01 approved
+- User approved Phase 01 on 2026-12-02. Tracker and record set to **Complete**.
+- Phase 02 not started; waiting for the user to approve moving to Phase 02 planning.

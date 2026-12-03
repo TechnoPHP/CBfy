@@ -5,8 +5,8 @@ A phase is Complete only after the user reviews the completion report and approv
 
 | Phase | Scope | Status | Plan | Record |
 |---|---|---|---|---|
-| 01 | Foundation & repository architecture | **Awaiting review** (implemented 2026-12-02) | [PHASE_01_PLAN.md](PHASE_01_PLAN.md) | [PHASE_01_RECORD.md](PHASE_01_RECORD.md), [log](PHASE_01_IMPLEMENTATION_LOG.md) |
-| 02 | Tenant resolution & tenant DB connection manager | Not started (needs decisions R1–R6, see TENANT_ARCHITECTURE.md) | | |
+| 01 | Foundation & repository architecture | **Complete** (implemented and user-approved 2026-12-02; CI green on acc8f77) | [PHASE_01_PLAN.md](PHASE_01_PLAN.md) | [PHASE_01_RECORD.md](PHASE_01_RECORD.md), [log](PHASE_01_IMPLEMENTATION_LOG.md) |
+| 02 | Tenant resolution & tenant DB connection manager | **Planning** (plan awaiting approval) | [PHASE_02_PLAN.md](PHASE_02_PLAN.md) | [planning log](PHASE_02_PLANNING_LOG.md) |
 | 03 | Authentication & authorization | Not started | | |
 | 04 | Tenant administration & store configuration | Not started | | |
 | 05 | Theme management | Not started | | |

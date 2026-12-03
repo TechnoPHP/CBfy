@@ -1,6 +1,6 @@
 # Phase 01 — Completion Record
 
-**Phase:** 01 Foundation & repository architecture · **Implemented:** 2026-12-02 · **Status:** Awaiting user review
+**Phase:** 01 Foundation & repository architecture · **Implemented:** 2026-12-02 · **Status:** Complete. Approved by user 2026-12-02; CI green on GitHub (run 46891117431, commit acc8f77)
 Plan: [PHASE_01_PLAN.md](PHASE_01_PLAN.md) · Step-by-step log: [PHASE_01_IMPLEMENTATION_LOG.md](PHASE_01_IMPLEMENTATION_LOG.md)
 
 ## 1. Summary
@@ -96,7 +96,7 @@ PHP test files:
 - Migrations/IdempotencyKeysSchema
 - Updated: ApplicationTest. Unchanged skeleton test: PagesControllerTest.
 
-**CI workflow written but not yet executed**: the repo has no GitHub remote and no commits.
+**CI on GitHub:** run 46891117431 (commit acc8f77). All four jobs passed.
 
 ## 7. Acceptance criteria
 
@@ -112,9 +112,9 @@ PHP test files:
 
 ## 8. Outstanding issues, limitations, deferred items
 
-1. Committed as `a5f8ac6` on `main` (initial commit); not yet pushed to `origin` (TechnoPHP/CBfy).
+1. Committed and pushed to `origin` (TechnoPHP/CBfy) `main`.
 2. Apache vhost `shopify.local` installed and verified (log step 17).
-3. CI not yet run on GitHub (no remote).
+3. CI passes on GitHub (run 46891117431). The first run failed on a missing executable bit for `bin/cake`, fixed in acc8f77.
 4. Readiness only checks the core DB. Tenant registry and queue checks will be added with those features.
 5. Not yet implemented, by design:
    - rate limiting, auth, CSP/HSTS
