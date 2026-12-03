@@ -7,12 +7,12 @@ A phase is Complete only after the user reviews the completion report and approv
 |---|---|---|---|---|
 | 01 | Foundation & repository architecture | **Complete** (implemented and user-approved 2026-12-02; CI green on acc8f77) | [PHASE_01_PLAN.md](PHASE_01_PLAN.md) | [PHASE_01_RECORD.md](PHASE_01_RECORD.md), [log](PHASE_01_IMPLEMENTATION_LOG.md) |
 | 02 | Tenant resolution & tenant DB connection manager | **Complete** (implemented and user-approved 2026-12-03; incl. Onboarding app changes; CI pending push) | [PHASE_02_PLAN.md](PHASE_02_PLAN.md) | [PHASE_02_RECORD.md](PHASE_02_RECORD.md), [planning log](PHASE_02_PLANNING_LOG.md), [implementation log](PHASE_02_IMPLEMENTATION_LOG.md) |
-| 03 | Authentication & authorization | **Awaiting review** (implemented 2026-12-03 incl. Addenda A/B role management; CI green on 3fa5ae6) | [PHASE_03_PLAN.md](PHASE_03_PLAN.md) | [PHASE_03_RECORD.md](PHASE_03_RECORD.md), [planning log](PHASE_03_PLANNING_LOG.md), [implementation log](PHASE_03_IMPLEMENTATION_LOG.md) |
-| 04 | Tenant administration & store configuration | Not started | | |
+| 03 | Authentication & authorization | **Complete** (implemented and user-approved 2026-12-03, incl. Addenda A/B role management and Onboarding app changes; CI green on 3fa5ae6) | [PHASE_03_PLAN.md](PHASE_03_PLAN.md) | [PHASE_03_RECORD.md](PHASE_03_RECORD.md), [planning log](PHASE_03_PLANNING_LOG.md), [implementation log](PHASE_03_IMPLEMENTATION_LOG.md) |
+| 04 | Tenant administration & store configuration | **Planning** (plan awaiting approval) | [PHASE_04_PLAN.md](PHASE_04_PLAN.md) | [planning log](PHASE_04_PLANNING_LOG.md) |
 | 05 | Theme management | Not started | | |
 | 06 | CMS & visual page builder | Not started | | |
 | 07 | Product & catalog | Not started | | |
-| 08 | Pricing engine | Not started | | |
+| 08 | Pricing engine | Not started (includes change request CR-01: percentage markup by product, brand or category; see [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md)) | | |
 | 09 | Discount engine | Not started | | |
 | 10 | Customer & B2B management | Not started | | |
 | 11 | Tax management & calculation | Not started | | |

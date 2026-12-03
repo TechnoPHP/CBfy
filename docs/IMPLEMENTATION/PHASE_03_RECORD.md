@@ -1,7 +1,7 @@
 # Phase 03 — Completion Record
 
 **Phase:** Authentication & authorization
-**Status:** Awaiting review: implemented 2026-12-03, waiting for user approval.
+**Status:** Complete — approved by the user 2026-12-03 ("I approve Phase 03"). CI green on `3fa5ae6`.
 
 ## 1. Summary
 
@@ -330,6 +330,6 @@ Plan deviations D1–D11 are in the [implementation log](PHASE_03_IMPLEMENTATION
 
 ## 10. Confirmation
 
-Phase 03 is implemented and the tests above pass. **It is not marked Complete until you review and approve it.**
+Phase 03 is implemented, the tests above pass, CI is green, and the user approved it on 2026-12-03.
 
-Nothing has been committed or pushed in either repository.
+Committed: ecommerce `2a65083`, `3fa5ae6`, `43d4099` (pushed up to `3fa5ae6` by the user); Onboarding `69c770f` (local only).

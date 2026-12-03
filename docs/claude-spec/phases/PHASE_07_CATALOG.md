@@ -54,6 +54,8 @@ Implement:
 
 Variants must support their own SKU, options, media association and inventory/pricing references as required by later phases.
 
+**Prerequisite for CR-01 (percentage markup, Phase 08):** every product (and variant, where variants are priced separately) must belong to at most one brand and to one or more categories in a hierarchy, and must be able to hold a cost/purchase price, so that Phase 08 can apply markup rules by product, brand or category. See `docs/IMPLEMENTATION/CHANGE_REQUESTS.md` (CR-01).
+
 ## 5. AWS S3 product image storage — mandatory
 
 ### 5.1 Bucket and tenant folder strategy

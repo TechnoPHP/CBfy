@@ -39,6 +39,7 @@ Phases 01–04 and 07; coordinate customer/B2B extension points for Phase 10.
 - Storefront display configuration for product detail and listing pages.
 - Price history and audit.
 - Prevent browser-submitted prices from becoming authoritative.
+- **Percentage markup rules (user request CR-01, 2026-12-03):** a store admin can assign a markup in percent to an **individual product**, to a **whole brand** or to a **whole category**. The selling price is derived from the product's cost price plus the markup. Rules have a documented priority (see open questions in `docs/IMPLEMENTATION/CHANGE_REQUESTS.md`, CR-01), are permission-controlled, audited and covered by the resolver's price breakdown.
 
 ### Acceptance criteria
 - Resolver selects the correct eligible price deterministically.
@@ -47,6 +48,7 @@ Phases 01–04 and 07; coordinate customer/B2B extension points for Phase 10.
 - Dealer/customer-specific pricing is isolated and authorized.
 - Price breakdown can be explained and tested.
 - API returns display and calculation data without exposing internal cost to unauthorized users.
+- CR-01: a markup set on a product, on its brand or on its category produces the expected selling price; when several apply, the documented priority decides; the breakdown shows which markup was used; changing a markup is audited and only allowed with the pricing permission.
 
 ## 3. Cross-cutting requirements
 

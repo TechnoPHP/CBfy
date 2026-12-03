@@ -66,3 +66,6 @@ Running record of Phase 03 (authentication & authorization) planning. No code un
   | P3-D12 | Built-in roles | **Only Super Admin (Owner) is built in.** Every other role is created by the Super Admin (or the platform super admin), who chooses its permissions and assigns it to store admins. Replaces the 12 seeded roles (P3-D3) and the customize/reset part of P3-D9. |
   | P3-D13 | Existing stores' built-in roles | **Delete unused, convert used**: a former built-in role that no admin has is removed; one that is assigned becomes an ordinary custom role (same name and permissions). |
   | — | Process | **Implement now** (recorded as Addendum B; one more Phase 03 review). |
+
+## Phase approved (2026-12-03)
+- User: "I approve Phase 03". Phase 03 marked **Complete** in the tracker and record.
