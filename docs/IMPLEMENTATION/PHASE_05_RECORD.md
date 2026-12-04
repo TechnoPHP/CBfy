@@ -1,7 +1,7 @@
 # Phase 05 — Completion Record
 
 **Phase:** Theme management (layouts and themes)
-**Status:** Awaiting review: implemented 2026-12-04, including **Addendum A** (store-owned S3, store locations), waiting for user approval.
+**Status:** Complete: implemented 2026-12-04, including **Addendum A** (store-owned S3, store locations); approved by the user 2026-12-04 ("approved"). Committed in `dd24ace` and pushed.
 
 ## 1. Summary
 
@@ -265,4 +265,4 @@ No changes. Stores created from a template store inherit its design through the 
 
 Phase 05 is implemented and the tests above pass. Phase 06 was not started.
 
-**It is not marked Complete until you review and approve it.** Nothing has been committed or pushed.
+Approved by the user on 2026-12-04. Committed in `dd24ace` and pushed to `origin/main`.

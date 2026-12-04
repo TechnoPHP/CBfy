@@ -225,3 +225,9 @@ Signed in as `owner@gamma.test`; the password is in no file.
 - **Backend**: PHPUnit **322 tests / 2201 assertions OK**; PHPStan L8 no errors; PHPCS clean.
 - **Frontend**: vitest **45 passed**; `tsc` and oxlint clean; build OK.
 - **Secrets check**: clean on all 141 staged files. It first flagged a fake AWS-style key ID in a test, which was replaced with an obviously fake value.
+
+### Commit and approval (2026-12-04)
+- User: "commit" → `dd24ace` (141 files; secrets check clean). Before committing, a stale `STORAGE_CDN_URL` mention in STOREFRONT.md §6 was corrected to the store's Media storage CDN setting.
+- User: "push" → `origin/main` at `dd24ace`.
+- User: "approved" → Phase 05 marked **Complete**.
+- Unrelated to Phase 05, the same day: Onboarding admin CSS (spacing utilities `mb-1..3` / `mt-1..3` and a soft `.card-header` background) committed in onboardai-cake `69169f4`; that repo has no remote, so it is not pushed.

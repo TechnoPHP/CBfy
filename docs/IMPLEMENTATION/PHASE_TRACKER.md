@@ -9,7 +9,7 @@ A phase is Complete only after the user reviews the completion report and approv
 | 02 | Tenant resolution & tenant DB connection manager | **Complete** (implemented and user-approved 2026-12-03; incl. Onboarding app changes; CI pending push) | [PHASE_02_PLAN.md](PHASE_02_PLAN.md) | [PHASE_02_RECORD.md](PHASE_02_RECORD.md), [planning log](PHASE_02_PLANNING_LOG.md), [implementation log](PHASE_02_IMPLEMENTATION_LOG.md) |
 | 03 | Authentication & authorization | **Complete** (implemented and user-approved 2026-12-03, incl. Addenda A/B role management and Onboarding app changes; CI green on 3fa5ae6) | [PHASE_03_PLAN.md](PHASE_03_PLAN.md) | [PHASE_03_RECORD.md](PHASE_03_RECORD.md), [planning log](PHASE_03_PLANNING_LOG.md), [implementation log](PHASE_03_IMPLEMENTATION_LOG.md) |
 | 04 | Tenant administration & store configuration | **Complete** (implemented 2026-12-03, user-approved 2026-12-04; committed in 6f61c32; CI pending push) | [PHASE_04_PLAN.md](PHASE_04_PLAN.md) | [PHASE_04_RECORD.md](PHASE_04_RECORD.md), [planning log](PHASE_04_PLANNING_LOG.md), [implementation log](PHASE_04_IMPLEMENTATION_LOG.md) |
-| 05 | Theme management (layouts & themes) | **Awaiting review** (implemented 2026-12-04 incl. Addendum A: store-owned S3, locations; CI pending push) | [PHASE_05_PLAN.md](PHASE_05_PLAN.md) | [PHASE_05_RECORD.md](PHASE_05_RECORD.md), [planning log](PHASE_05_PLANNING_LOG.md), [implementation log](PHASE_05_IMPLEMENTATION_LOG.md) |
+| 05 | Theme management (layouts & themes) | **Complete** (implemented 2026-12-04 incl. Addendum A: store-owned S3, locations; user-approved 2026-12-04; committed in dd24ace) | [PHASE_05_PLAN.md](PHASE_05_PLAN.md) | [PHASE_05_RECORD.md](PHASE_05_RECORD.md), [planning log](PHASE_05_PLANNING_LOG.md), [implementation log](PHASE_05_IMPLEMENTATION_LOG.md) |
 | 06 | CMS & visual page builder | Not started | | |
 | 07 | Product & catalog | Not started | | |
 | 08 | Pricing engine | Not started (includes change request CR-01: percentage markup by product, brand or category; see [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md)) | | |
@@ -38,6 +38,6 @@ A phase is Complete only after the user reviews the completion report and approv
 | ~~Tenant DB naming, per-tenant DB users, credential storage, schema source, signed API, host validation (R1–R6)~~ resolved in Phase 02 (TENANT_ARCHITECTURE.md §7) | Phase 01 | done |
 | Onboarding: full replacement of template-clone / tenant-setup schema path by ecommerce migrations | Phase 02 (P2-D5) | before production onboarding |
 | Onboarding: `TenantService::buildDb()` stores its own DB credentials as placeholder in `tenants.db` | Phase 02 | before production |
-| Storefront rendering strategy for SEO (server-rendered + React islands recommended) | Phase 01 | Before Phase 05 |
+| ~~Storefront rendering strategy for SEO~~ resolved in Phase 05 (P5-D1: server-rendered CakePHP pages; STOREFRONT.md §1) | Phase 01 | done |
 | Public product name / domains (avoid "Shopify" trademark) | Phase 01 | Before any public launch |
 | README path mismatch: the README mentions `docs/claude-spec/IMPLEMENTATION/PHASE_TRACKER.md`, master §14 says `docs/IMPLEMENTATION/`. The master wins; the tracker lives here. | Phase 01 | — |
