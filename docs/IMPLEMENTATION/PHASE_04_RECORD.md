@@ -1,7 +1,7 @@
 # Phase 04 — Completion Record
 
 **Phase:** Store administration & site settings
-**Status:** Awaiting review: implemented 2026-12-03, waiting for user approval.
+**Status:** Complete — implemented 2026-12-03, approved by the user 2026-12-04 ("approve"). Committed in `6f61c32`; CI pending push.
 
 ## 1. Summary
 
@@ -206,4 +206,4 @@ No changes (P4-D6).
 
 Phase 04 is implemented and the tests above pass. Phase 05 was not started.
 
-**It is not marked Complete until you review and approve it.** Nothing has been committed or pushed.
+Approved by the user on 2026-12-04. Committed in `6f61c32`; the user pushes.

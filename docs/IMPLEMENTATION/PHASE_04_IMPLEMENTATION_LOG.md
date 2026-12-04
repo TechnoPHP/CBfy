@@ -128,3 +128,7 @@ Running record of Phase 04 implementation, written as the work happens. Plan: [P
 ### Final checks (2026-12-03)
 - PHPUnit **285 tests / 1593 assertions OK** (`REQUIRE_TENANT_DB_TESTS=1`), PHPStan L8 no errors, PHPCS clean, secrets check clean on all staged files; vitest 36 passed, `tsc`, oxlint, build OK.
 - Record: [PHASE_04_RECORD.md](PHASE_04_RECORD.md). Tracker → **Awaiting review**.
+
+### Commit and approval (2026-12-04)
+- User: "commit" → `6f61c32` (75 files; secrets check clean on staged files).
+- User: "approve" → Phase 04 marked **Complete**. CI runs when the user pushes.
