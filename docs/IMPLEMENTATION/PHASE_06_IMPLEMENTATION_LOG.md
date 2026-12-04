@@ -93,3 +93,7 @@ Running record of Phase 06 (CMS & visual page builder). Plan: [PHASE_06_PLAN.md]
 - **Backend**: `REQUIRE_TENANT_DB_TESTS=1 vendor/bin/phpunit`: **OK (380 tests, 3482 assertions)**; PHPStan: no errors; PHPCS: clean.
 - **Frontend**: vitest **64 passed** (19 new); `tsc -b` clean; oxlint clean; `npm run build` OK (`PageEditor` chunk 456 KB / 143 KB gzip, loaded only on the builder screen).
 - **Secrets check** on the staged files: clean.
+
+### Commit and approval (2026-12-04)
+- User: "commit" → `e879a8c` (secrets check clean).
+- User: "approve" → Phase 06 marked **Complete**. CI runs when the user pushes.

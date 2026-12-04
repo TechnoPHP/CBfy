@@ -1,7 +1,7 @@
 # Phase 06 — Completion Record
 
 **Phase:** CMS & visual page builder
-**Status:** Awaiting review: implemented 2026-12-04, waiting for user approval. Nothing is committed yet.
+**Status:** Complete: implemented 2026-12-04; approved by the user 2026-12-04 ("approve"). Committed in `e879a8c`; CI pending push.
 
 ## 1. Summary
 
@@ -146,4 +146,4 @@ Five tenant migrations ([DATABASE_DESIGN.md §9](../DATABASE_DESIGN.md)): `pages
 
 ## 10. Confirmation
 
-Only Phase 06 was implemented (with CR-03's menu engine, as agreed). No later phase was started. It is not marked Complete until you review and approve it. Nothing has been committed or pushed.
+Only Phase 06 was implemented (with CR-03's menu engine, as agreed). No later phase was started. Approved by the user on 2026-12-04. Committed in `e879a8c`; the user pushes.

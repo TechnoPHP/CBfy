@@ -1,6 +1,6 @@
 # Phase 06 — Implementation Plan: CMS & Visual Page Builder
 
-**Status:** Approved by the user 2026-12-04 ("approved"). Implemented 2026-12-04; awaiting review ([PHASE_06_RECORD.md](PHASE_06_RECORD.md)).
+**Status:** Approved by the user 2026-12-04 ("approved"). Implemented and approved 2026-12-04 ([PHASE_06_RECORD.md](PHASE_06_RECORD.md)).
 **Brief:** [docs/claude-spec/phases/PHASE_06_CMS_PAGE_BUILDER.md](../claude-spec/phases/PHASE_06_CMS_PAGE_BUILDER.md)
 **Decisions:** P6-D1 … P6-D4 and P6-D15 … P6-D17 (user, 2026-12-04) in [PHASE_06_PLANNING_LOG.md](PHASE_06_PLANNING_LOG.md); defaults P6-D5 … P6-D14 in §14, awaiting approval.
 
