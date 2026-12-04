@@ -118,3 +118,20 @@ Full design: [STOREFRONT_DESIGN.md](STOREFRONT_DESIGN.md) §9 and [STOREFRONT.md
 - **Uploads before setup**: refused (409 `MEDIA_STORAGE_NOT_CONFIGURED`). Nothing falls back to a server bucket.
 - **Storefront CSP**: images only from `self`, `data:` and the store's own CDN or bucket hosts. Frames only from Google Maps on `/stores`, and only when the store enabled its Maps integration (a public browser key restricted by referrer in Google Cloud).
 - **Locations**: validated (coordinates in range, `HH:MM` opening hours, email). All location text is escaped on the storefront.
+
+## 13. CMS, page builder and forms: Implemented (Phase 06)
+
+Details: [CMS.md](CMS.md).
+- **No code from stores**: page content is validated JSON (fixed field types). No HTML / CSS / JavaScript / embed-code widgets. Videos and maps are built from validated ids (YouTube / Vimeo id, Google Maps place query).
+- **Rich text**: cleaned server-side by HTMLPurifier with a fixed allowlist on every save (scripts, event attributes, `style`, iframes, images and `javascript:` links are removed). The TipTap toolbar offers only the same formatting.
+- **Escaping**: every other value is escaped in templates. Links: `https://`, site-relative, `mailto:` or `tel:` only.
+- **Drafts are never public**: the storefront reads only versions whose go-live time has passed. Staff previews need a staff session with `pages.view` (401 / 403 otherwise), are `noindex`, `no-store`, and embeddable only by the store's own admin.
+- **CSP**: unchanged (`script-src 'self'`, nonce for the one style block). `frame-src` opens only for pages that contain a video (`youtube-nocookie.com`, `player.vimeo.com`) or a map (`www.google.com`). Background images are `<img>` elements, so no inline styles are needed.
+- **Forms** (contact, newsletter):
+  - only widgets on a live page are accepted, with their published settings (recipient, consent text)
+  - CSRF: own HttpOnly SameSite=Lax cookie `sf_form` + HMAC token bound to the cookie, time and store (Cake's CSRF middleware skips exactly these two POST paths)
+  - bots: honeypot field, minimum 3 seconds, token expiry 1 day; rate limits per visitor IP (5 / 10 min) and per store (200 / hour)
+  - email headers: addresses validated (no line breaks); the visitor is only `Reply-To`
+  - privacy: visitor IPs stored only as a keyed hash; consent text and time stored with each subscriber; exports and deletes audited; the CSV export neutralises spreadsheet formulas
+- **Redirects**: only store paths or `https://` targets; reserved paths (`/admin`, `/api`, `/__design`, `/__pages`, `/forms`, `/build`) can't be redirected; loops and chains are refused.
+- **Media**: same checks as Phase 05 uploads (content-based type, size, no SVG), store-owned S3 only.

@@ -47,3 +47,13 @@ Test and quality tooling only (PHPUnit, PHPStan, PHPCS + CakePHP standard, Debug
 No new dependencies.
 - The storefront uses the existing Bootstrap (SCSS per layout and `bootstrap/js/dist/collapse` + `offcanvas`), Vite (extra build entries), PHP `fileinfo` and GD (`getimagesizefromstring`) for upload checks.
 - Tests use the AWS SDK `MockHandler` and `laminas/laminas-diactoros` `UploadedFile` (already installed through CakePHP).
+
+## Phase 06
+
+| Package | Version | Licence | Why |
+|---|---|---|---|
+| `ezyang/htmlpurifier` (composer) | ^4.18 (4.19.1) | LGPL-2.1-or-later | cleans rich text from the page builder on the server (allowlist in `App\Cms\RichText`) |
+| `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` (npm) | 6.3.1, 10.0.0, 3.2.2 | MIT | accessible drag and drop in the page builder and the menu editor (mouse, touch, keyboard) |
+| `@tiptap/react`, `@tiptap/core`, `@tiptap/pm`, `@tiptap/starter-kit` (npm) | 3.35.1 | MIT | rich-text editor in the page builder (StarterKit 3 includes Link and Underline) |
+
+The page builder is a separate chunk (`PageEditor-*.js`), loaded only on its own screen.

@@ -86,3 +86,11 @@ Responsive check in a real browser: headless Chrome's smallest window is 500 px,
   - "Our stores" page (404 when empty, the menu link, hours, pick-up note, directions, the map and `frame-src` only with Google Maps enabled, isolation)
   - "Open now" in the store time zone
 - Frontend `SettingsScreens.test.tsx`: the media storage screen (write-only keys, bucket-change warning) and the Locations screen (pin link, hours, flags). `DesignScreens.test.tsx`: "Set up media storage first" link.
+
+## 8. CMS tests (Phase 06)
+
+- **Unit** (`tests/TestCase/Cms/`): `FieldValidatorTest` (every field type; HTMLPurifier cleaning; links, colors, videos), `WidgetRegistryTest` (every shipped widget valid, defaults pass, adding a folder adds a widget, broken ones skipped), `PageContentTest` (structure, limits, error paths, resolve, references).
+- **HTTP** (real test tenants): `PagesApiTest` (create → preview → publish; drafts never public; versions, load, rollback; scheduling with the frozen clock; cancel; address change → 301; archive / restore / unpublish; duplicate; home page; permissions; isolation), `MenusApiTest` (six levels, mega menu and drill-down markup, hidden unpublished links, sample categories only in previews, footer depth, fallback, cache cleared on publish), `MediaApiTest` (upload to the mocked store S3, alt text, delete rules, rendering), `RedirectsApiTest`, storefront `CmsPagesTest` (every widget × every layout × every theme, public vs preview, templates, visibility, CSP for videos, maintenance), storefront `FormsTest` (contact saved and mailed, errors re-shown, CSRF / time / honeypot, rate limit, newsletter consent and uniqueness, inbox, CSV export, permissions).
+- `CmsTestTrait` (tests/TestSuite): page helpers, HTML requests, media rows, S3 mock.
+- **Frontend**: `modules/cms/builder.test.ts` (builder state, undo/redo, server error mapping, menu tree editing, countdown), `modules/cms/CmsScreens.test.tsx` (navigation, pages list, builder add / edit / autosave / errors / publish / read-only / conflict, menus, media, messages).
+- **Do not run two PHPUnit processes at once**: they share the test tenant databases and truncate each other's tables.

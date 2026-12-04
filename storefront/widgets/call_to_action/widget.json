@@ -1,0 +1,57 @@
+{
+  "type": "call_to_action",
+  "name": "Call to action",
+  "category": "marketing",
+  "icon": "cursor",
+  "description": "A highlighted box with a heading, text and a button.",
+  "requires": null,
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 120,
+      "default": "Ready to start?",
+      "required": true
+    },
+    "text": {
+      "type": "text",
+      "label": "Text",
+      "max": 300,
+      "default": "Browse our collection and find something you love.",
+      "multiline": true
+    },
+    "button_label": {
+      "type": "text",
+      "label": "Button label",
+      "max": 40,
+      "default": "Shop now"
+    },
+    "button_link": {
+      "type": "link",
+      "label": "Button link",
+      "default": {
+        "kind": "home"
+      }
+    },
+    "background": {
+      "type": "theme_color",
+      "label": "Background",
+      "allow": [
+        "surface",
+        "primary",
+        "secondary",
+        "accent"
+      ],
+      "default": "primary"
+    },
+    "align": {
+      "type": "select",
+      "label": "Alignment",
+      "options": {
+        "start": "Left",
+        "center": "Centre"
+      },
+      "default": "center"
+    }
+  }
+}

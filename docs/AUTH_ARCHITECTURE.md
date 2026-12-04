@@ -195,3 +195,9 @@ Do not add store-admin management permissions to other roles (P3-D5).
 - customer profiles and addresses (Phase 10)
 - dealer company users (Phase 10)
 - notification queue (Phase 23)
+
+## 13. Phase 06 permissions
+
+`pages.view`, `pages.manage`, `pages.publish`, `media.view`, `media.manage`, `forms.view`, `forms.manage` (groups "Pages and menus", "Media", "Forms" in the role editor). None is reserved: the Super Admin may give them to any role. Staff previews of pages (`/__pages/preview/…`) use the read-only `StaffViewer` like the design previews (Phase 05) and need `pages.view`.
+
+The storefront contact / newsletter forms are not protected by the API's CSRF middleware (no staff session involved): `App\Cms\Forms\FormGuard` provides their CSRF protection ([SECURITY.md](SECURITY.md) §13).

@@ -211,3 +211,28 @@ Changes are audited in `audit_events` (`design.draft_saved|draft_discarded|publi
 Existing rows got `show_in_footer = is_primary`. Phases 13, 16 and 18 use these locations for pick-up and stock (CR-02).
 
 Media storage settings and keys live in `integration_configurations` (`storage`: settings JSON + `secrets_enc`).
+
+## 9. Tenant database tables: Implemented, Phase 06
+
+Details: [CMS.md](CMS.md). Migrations `config/Migrations/Tenant/20261204120000` … `20261204120400` (migrate → rollback → migrate tested).
+
+### `pages`
+Draft and lifecycle of each page: `uuid`, `is_home` (1 or NULL, UNIQUE: one home page), `status` (active / archived), `archive_action` (gone / redirect), `archive_redirect`, draft fields `title`, `slug` (UNIQUE; NULL for the home page), `template`, `seo_title`, `seo_description`, `noindex`, `featured_media_id`, `content` (JSON), `revision` (optimistic lock), `created_by`, `updated_by`, timestamps.
+
+### `page_versions` (append-only)
+`page_id` (FK → pages, cascade), `version_no` (UNIQUE per page), snapshot of the page fields and `content` (NULL for an unpublish marker), `go_live_at` (index with `page_id`), `source` (publish / rollback / unpublish), `rolled_back_from`, `note`, `published_by`, `published_at`; `cancelled_at`, `cancelled_by` (only for a scheduled version cancelled before going live; the only update ever made).
+
+### `menus`, `menu_items`
+`menus`: `uuid`, `name`, `location` (header / footer, UNIQUE). `menu_items`: `menu_id` (FK cascade), `parent_id` (self FK cascade, **no depth limit**), `position`, `label`, `link_kind` (page / home / stores / url / source), `source` (categories), `page_id`, `url`, `new_tab`.
+
+### `redirects`
+`from_path` (UNIQUE), `to_path`, `status_code` (301 / 302), `source` (auto / manual), `page_id`, `created_by`, timestamps.
+
+### `media_usages`
+`media_id`, `owner_type` (page_draft / page_version), `owner_id`; PK on all three. Kept up to date by the page service. Design usage is read from the design tables (Phase 05).
+
+### `contact_messages`, `newsletter_subscribers`
+Messages: `uuid`, `page_id`, `name`, `email`, `phone`, `message`, `status` (new / read / archived), `ip_hash`, timestamps. Subscribers: `uuid`, `email` (UNIQUE), `name`, `status` (subscribed / unsubscribed), `consent_text`, `consented_at`, `source_page_id`, `ip_hash`, `unsubscribed_at`, timestamps.
+
+### `storefront_assets` (changed)
+Kind `image` (media library) next to logo / favicon; new `alt_text`, `title`; index `kind, id`.

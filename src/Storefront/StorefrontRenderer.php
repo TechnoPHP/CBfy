@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Storefront;
 
+use App\Cms\Menu\MenuService;
 use App\Settings\AddressService;
 use App\Settings\SettingsCatalog;
 use App\Settings\SettingsService;
@@ -25,12 +26,14 @@ class StorefrontRenderer
      * @param \App\Settings\SettingsService $settings Settings.
      * @param \App\Settings\AddressService $addresses Addresses.
      * @param \App\Storefront\Design\StorefrontAssetService $assets Assets.
+     * @param \App\Cms\Menu\MenuService|null $menus Menus (Phase 06); null = automatic navigation only.
      */
     public function __construct(
         private readonly DesignCatalog $catalog,
         private readonly SettingsService $settings,
         private readonly AddressService $addresses,
         private readonly StorefrontAssetService $assets,
+        private readonly ?MenuService $menus = null,
     ) {
     }
 
@@ -48,9 +51,10 @@ class StorefrontRenderer
 
     /**
      * @param array<string, mixed> $design Design.
+     * @param bool $sample Staff preview (sample categories in the main menu while there are none).
      * @return array<string, mixed> View variables.
      */
-    public function viewVars(array $design): array
+    public function viewVars(array $design, bool $sample = false): array
     {
         $layout = $this->layoutFor($design);
         $all = $this->settings->all();
@@ -71,10 +75,16 @@ class StorefrontRenderer
             'country_name' => $countries[(string)$location['country_code']] ?? (string)$location['country_code'],
         ];
         $locations = $this->addresses->storefront();
-        $navigation = [['label' => 'Home', 'url' => '/']];
-        if ($locations['locator'] !== []) {
-            $navigation[] = ['label' => 'Our stores', 'url' => '/stores'];
+        // Phase 06 (CR-03): the store's main menu (any depth); without a saved menu, the automatic
+        // navigation of Phase 05 (Home, plus "Our stores" when it has locations).
+        $navigation = $this->menus?->render('header', $sample);
+        if ($navigation === null) {
+            $navigation = [['label' => 'Home', 'href' => '/', 'new_tab' => false, 'children' => []]];
+            if ($locations['locator'] !== []) {
+                $navigation[] = ['label' => 'Our stores', 'href' => '/stores', 'new_tab' => false, 'children' => []];
+            }
         }
+        $footerMenu = $this->menus?->render('footer', $sample) ?? [];
 
         return [
             'store' => [
@@ -99,6 +109,7 @@ class StorefrontRenderer
             'logoUrl' => is_int($logoId) ? ($urls[$logoId] ?? null) : null,
             'faviconUrl' => is_int($faviconId) ? ($urls[$faviconId] ?? null) : null,
             'navigation' => $navigation,
+            'footerMenu' => $footerMenu,
             'socialNetworks' => LayoutSettingsValidator::SOCIAL_NETWORKS,
         ];
     }

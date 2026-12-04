@@ -9,6 +9,13 @@ use App\Auth\IdentityLoader;
 use App\Auth\RateLimiter;
 use App\Auth\Session\SessionStore;
 use App\Auth\TokenService;
+use App\Cms\Forms\FormInboxService;
+use App\Cms\Forms\FormSubmissionService;
+use App\Cms\Menu\MenuService;
+use App\Cms\PageService;
+use App\Cms\RedirectService;
+use App\Cms\Render\PageRenderer;
+use App\Cms\Widgets\WidgetRegistry;
 use App\Middleware\RequestIdMiddleware;
 use App\Middleware\TenantResolutionMiddleware;
 use App\Service\Auth\CustomerAccountService;
@@ -202,17 +209,47 @@ class Application extends BaseApplication
         $container->add(StaffViewer::class)
             ->addArgument(SessionStore::class)
             ->addArgument(IdentityLoader::class);
+        // CMS & page builder (Phase 06).
+        $container->addShared(WidgetRegistry::class, fn(): WidgetRegistry => new WidgetRegistry());
+        $container->add(RedirectService::class)->addArgument(AuditLogger::class);
+        $container->add(PageService::class)
+            ->addArgument(WidgetRegistry::class)
+            ->addArgument(RedirectService::class)
+            ->addArgument(StorefrontAssetService::class)
+            ->addArgument(SettingsService::class)
+            ->addArgument(DesignService::class)
+            ->addArgument(AuditLogger::class);
+        $container->add(MenuService::class)
+            ->addArgument(PageService::class)
+            ->addArgument(AddressService::class)
+            ->addArgument(AuditLogger::class);
+        $container->add(PageRenderer::class)
+            ->addArgument(WidgetRegistry::class)
+            ->addArgument(PageService::class)
+            ->addArgument(StorefrontAssetService::class)
+            ->addArgument(AddressService::class)
+            ->addArgument(IntegrationService::class);
+        $container->add(FormSubmissionService::class)
+            ->addArgument(PageService::class)
+            ->addArgument(RateLimiter::class)
+            ->addArgument(SettingsService::class)
+            ->addArgument(IntegrationService::class);
+        $container->add(FormInboxService::class)->addArgument(AuditLogger::class);
         $container->add(StorefrontRenderer::class)
             ->addArgument(DesignCatalog::class)
             ->addArgument(SettingsService::class)
             ->addArgument(AddressService::class)
-            ->addArgument(StorefrontAssetService::class);
+            ->addArgument(StorefrontAssetService::class)
+            ->addArgument(MenuService::class);
         $container->add(StorefrontPage::class)
             ->addArgument(DesignService::class)
             ->addArgument(StorefrontRenderer::class)
             ->addArgument(StaffViewer::class)
             ->addArgument(SettingsService::class)
-            ->addArgument(TenantStorageFactory::class);
+            ->addArgument(TenantStorageFactory::class)
+            ->addArgument(PageService::class)
+            ->addArgument(PageRenderer::class)
+            ->addArgument(RedirectService::class);
         $container->add(RateLimiter::class, fn(): RateLimiter => new RateLimiter('rate_limit'));
         $container->add(LoginService::class)
             ->addArgument(RateLimiter::class)

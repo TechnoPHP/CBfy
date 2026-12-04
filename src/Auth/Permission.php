@@ -43,6 +43,20 @@ final class Permission
     public const DESIGN_MANAGE = 'design.manage';
     /** Phase 05: publish the draft design (switch layout/theme) and roll back. */
     public const DESIGN_PUBLISH = 'design.publish';
+    /** Phase 06: see pages, versions, menus and redirects; preview drafts and old versions. */
+    public const PAGES_VIEW = 'pages.view';
+    /** Phase 06: create, edit, duplicate, archive and restore pages; edit menus and redirects. */
+    public const PAGES_MANAGE = 'pages.manage';
+    /** Phase 06: publish, schedule and roll back pages; unpublish the home page. */
+    public const PAGES_PUBLISH = 'pages.publish';
+    /** Phase 06: browse the media library. */
+    public const MEDIA_VIEW = 'media.view';
+    /** Phase 06: upload images, edit alt text, delete images. */
+    public const MEDIA_MANAGE = 'media.manage';
+    /** Phase 06: read contact-form messages and newsletter subscribers. */
+    public const FORMS_VIEW = 'forms.view';
+    /** Phase 06: change message status, delete, unsubscribe, export subscribers (CSV). */
+    public const FORMS_MANAGE = 'forms.manage';
 
     /**
      * Route marker: any signed-in staff user (no specific permission).
@@ -108,6 +122,42 @@ final class Permission
                 'label' => 'Publish store design',
                 'group' => 'Store design',
                 'description' => 'Publish the draft design to the live storefront and roll back to earlier versions.',
+            ],
+            self::PAGES_VIEW => [
+                'label' => 'View pages and menus',
+                'group' => 'Pages and menus',
+                'description' => 'See pages, their versions, menus and redirects; preview drafts on the storefront.',
+            ],
+            self::PAGES_MANAGE => [
+                'label' => 'Edit pages and menus',
+                'group' => 'Pages and menus',
+                'description' => 'Create, edit, duplicate, archive and restore pages; change menus and redirects.',
+            ],
+            self::PAGES_PUBLISH => [
+                'label' => 'Publish pages',
+                'group' => 'Pages and menus',
+                'description' => 'Publish and schedule pages, roll back to earlier versions, unpublish the home page.',
+            ],
+            self::MEDIA_VIEW => [
+                'label' => 'View media library',
+                'group' => 'Media',
+                'description' => 'Browse the store images and see where they are used.',
+            ],
+            self::MEDIA_MANAGE => [
+                'label' => 'Manage media library',
+                'group' => 'Media',
+                'description' => 'Upload images, change their alt text and delete images that are not in use.',
+            ],
+            self::FORMS_VIEW => [
+                'label' => 'View form submissions',
+                'group' => 'Forms',
+                'description' => 'Read contact-form messages and newsletter subscribers.',
+            ],
+            self::FORMS_MANAGE => [
+                'label' => 'Manage form submissions',
+                'group' => 'Forms',
+                'description' => 'Mark messages read, archive or delete them; '
+                    . 'unsubscribe, delete and export subscribers.',
             ],
             self::STAFF_VIEW => [
                 'label' => 'View store admins',

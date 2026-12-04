@@ -53,6 +53,8 @@ Cache::setConfig('tenant_registry', ['className' => ArrayEngine::class, 'duratio
 // look at mail use Cake's EmailTrait, which swaps in TestEmailTransport); http links.
 Cache::drop('rate_limit');
 Cache::setConfig('rate_limit', ['className' => ArrayEngine::class, 'duration' => '+1 day']);
+Cache::drop('storefront_menus');
+Cache::setConfig('storefront_menus', ['className' => ArrayEngine::class, 'duration' => '+10 minutes']);
 TransportFactory::drop('default');
 TransportFactory::setConfig('default', ['className' => DebugTransport::class]);
 Configure::write('Auth.urlScheme', 'http');

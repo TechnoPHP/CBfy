@@ -213,3 +213,44 @@ Store host HTML (not JSON): `/` (storefront), `/__design/preview` (staff-only tr
 - `PUT /integrations/storage` takes `settings: {bucket, region, folder, cdn_url, max_upload_mb, allowed_types, delivery}` and `secrets: {access_key_id, secret_access_key}` (write-only). `read_only` is now empty for every integration.
 - `POST /design/assets` answers **409 `MEDIA_STORAGE_NOT_CONFIGURED`** (`details.setup` = `/settings/integrations/storage`) until media storage is enabled and complete. `GET /design/assets` returns `meta.storage_ready`.
 - Storefront HTML: `GET /stores` ("Our stores").
+
+## 13. Endpoints (Phase 06): CMS, menus, media, forms
+
+Design: [CMS.md](CMS.md). Store host, `/api/v1/admin`, staff session + CSRF, `_permission` on every route.
+
+| Method | Path | `_permission` | Request → response |
+|---|---|---|---|
+| GET | `/pages?state=&search=&page=&per_page=` | `pages.view` | summaries `{uuid, is_home, title, slug, status, state, archive_action, archive_redirect, url, live, scheduled, has_changes, modified}` (home first), `meta.pagination` |
+| POST | `/pages` | `pages.manage` | `{title, slug?, template?}` → 201 page (slug suggested from the title when empty; 422 when taken) |
+| GET | `/pages/home` | `pages.view` | the home page; created and seeded on first use when the admin has `pages.manage`, else 404 until it exists |
+| GET | `/pages/{uuid}` | `pages.view` | summary + `draft: {revision, title, slug, template, seo_title, seo_description, noindex, featured_media_id, content, modified, updated_by_name}` |
+| PUT | `/pages/{uuid}` | `pages.manage` | `{revision, title?, slug?, template?, seo_title?, seo_description?, noindex?, featured_media_id?, content?}` → page · 422 (keys like `content.sections.0.columns.1.widgets.2.settings.url`) · 409 `CONFLICT` (`details.reason = stale_revision`; also when archived) |
+| DELETE | `/pages/{uuid}/draft` | `pages.manage` | discard changes (draft = live version) |
+| POST | `/pages/{uuid}/duplicate` | `pages.manage` | 201 copy ("Copy of …", free slug, new ids) |
+| POST | `/pages/{uuid}/publish` | `pages.publish` | `{revision, go_live_at?, note?}` → 201 page; `go_live_at` ISO 8601 (or `YYYY-MM-DDTHH:MM` in the store time zone), future, ≤ 1 year · 422 · 409 |
+| POST | `/pages/{uuid}/unpublish` | `pages.publish` | page no longer served (home → the layout's home page) |
+| POST | `/pages/{uuid}/archive` | `pages.manage` | `{action: gone \| redirect, to?}` · 422 for the home page |
+| POST | `/pages/{uuid}/restore` | `pages.manage` | back as an unpublished draft |
+| GET | `/pages/{uuid}/versions` | `pages.view` | `{version, state: live \| scheduled \| old \| cancelled, source, title, slug, note, rolled_back_from, go_live_at, published_at, published_by_name}` newest first |
+| POST | `/pages/{uuid}/versions/{n}/load` | `pages.manage` | copy into the draft |
+| POST | `/pages/{uuid}/versions/{n}/rollback` | `pages.publish` | `{note?}` → 201 (new version, live now) |
+| POST | `/pages/{uuid}/versions/{n}/cancel` | `pages.publish` | cancel a scheduled version · 409 when it went live or was cancelled |
+| GET | `/widgets` | `pages.view` | `{widgets: [{type, name, category, icon, description, requires, available, fields}], categories, section_fields, templates, colors, pages, product_sources, limits}` |
+| GET | `/menus` | `pages.view` | `{menus: {header, footer: {location, name, max_depth, saved, modified, items}}, sources, pages, has_locations}` |
+| PUT | `/menus/{header\|footer}` | `pages.manage` | `{items: [{label, link: {kind: page\|home\|stores\|url\|source, page?, url?, source?}, new_tab, children}]}` → menu · 422 (keys like `items.0.children.1.link`) |
+| DELETE | `/menus/{header\|footer}` | `pages.manage` | back to the automatic navigation |
+| GET / POST | `/redirects` | view / manage | list (`search`) · `{from_path, to_path, status_code: 301\|302}` → 201 · 422 (loops, chains, reserved paths) |
+| PATCH / DELETE | `/redirects/{id}` | `pages.manage` | |
+| GET | `/media?search=&kind=&page=&per_page=` | `media.view` | `{id, kind, url, content_type, bytes, width, height, original_name, alt_text, title, in_use, used_in, created}`, `meta.storage_ready` |
+| POST | `/media` | `media.manage` | multipart `file` (+ `alt_text`) → 201 · 422 · 409 `MEDIA_STORAGE_NOT_CONFIGURED` |
+| GET / PATCH | `/media/{id}` | view / manage | `{alt_text?, title?}` |
+| DELETE | `/media/{id}[?confirm=old_versions]` | `media.manage` | 409 `details.reason = in_use` (draft / live / scheduled / design) or `old_versions` (confirm to delete) with `details.used_in` |
+| GET | `/forms/messages?status=&search=` | `forms.view` | messages (excerpt), `meta.unread` |
+| GET / PATCH / DELETE | `/forms/messages/{uuid}` | view / manage / manage | PATCH `{status: new\|read\|archived}` |
+| GET | `/forms/subscribers?status=&search=` | `forms.view` | `{uuid, email, name, status, consent_text, consented_at, unsubscribed_at, source_page_title, created}` |
+| PATCH / DELETE | `/forms/subscribers/{uuid}` | `forms.manage` | PATCH `{status: unsubscribed}` only |
+| GET | `/forms/subscribers/export?status=` | `forms.manage` | `text/csv` (UTF-8 with BOM), audited |
+
+Paged responses may carry extra `meta` keys next to `pagination` (`storage_ready`, `unread`).
+
+Store host HTML (not JSON): `/pages/{slug}`, `/__pages/preview/{uuid}[?version=n]` (staff, `pages.view`), `POST /forms/contact`, `POST /forms/newsletter`: [STOREFRONT.md](STOREFRONT.md).

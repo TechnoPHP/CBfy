@@ -61,3 +61,9 @@ Cloud SQL automated backups + point-in-time recovery. Per-tenant: `mysqldump --s
 
 - Code: redeploy the previous release.
 - Schema: `composer migrate:rollback` only for reversible migrations and only after checking for data loss; prefer forward fixes in production.
+
+## 6. Phase 06 notes
+
+- After deploying: `bin/cake tenant migrate --all` (five tenant migrations: pages, menus, redirects, media library, form submissions).
+- Writable cache folders: `tmp/htmlpurifier/` (HTMLPurifier definitions; created automatically) and `tmp/cache/storefront/` (rendered menus, `storefront_menus` cache, 10 minutes). With more than one web server, move `storefront_menus` to Redis like the other caches (`CACHE_STOREFRONT_MENUS_URL`).
+- Contact-form emails use the store's SMTP when it is active, otherwise the platform transport (`MAIL_TRANSPORT`).

@@ -68,6 +68,24 @@ final class DashboardService
                 'link' => '/design',
             ];
         }
+        if ($can(Permission::PAGES_VIEW)) {
+            // Phase 06: the builder home page and the main menu.
+            $home = $locator->get('Pages')->find()->select(['id'])->where(['is_home' => true])->first();
+            $checklist[] = [
+                'key' => 'home_page',
+                'label' => 'Build and publish your home page',
+                'done' => $home !== null && $locator->get('PageVersions')->find()
+                    ->where(['page_id' => $home->get('id'), 'source !=' => 'unpublish', 'cancelled_at IS' => null])
+                    ->count() > 0,
+                'link' => '/pages/home',
+            ];
+            $checklist[] = [
+                'key' => 'menu',
+                'label' => 'Set up your main menu',
+                'done' => $locator->get('Menus')->find()->where(['location' => 'header'])->count() > 0,
+                'link' => '/menus',
+            ];
+        }
         if ($can(Permission::ROLES_VIEW)) {
             $checklist[] = [
                 'key' => 'role',

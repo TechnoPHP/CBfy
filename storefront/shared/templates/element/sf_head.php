@@ -13,6 +13,7 @@
  * @var string $themeCss
  * @var string $extraCss
  * @var string $cspNonce
+ * @var string|null $ogImage Featured image of a CMS page (Phase 06), for social sharing.
  */
 ?>
     <meta charset="utf-8">
@@ -25,6 +26,19 @@
     <meta name="robots" content="noindex, nofollow">
 <?php elseif (!empty($canonical)) : ?>
     <link rel="canonical" href="<?= h($canonical) ?>">
+<?php endif; ?>
+<?php if (!$noindex) : ?>
+    <meta property="og:title" content="<?= h($pageTitle) ?>">
+    <meta property="og:site_name" content="<?= h($store['name']) ?>">
+<?php if (!empty($metaDescription)) : ?>
+    <meta property="og:description" content="<?= h($metaDescription) ?>">
+<?php endif; ?>
+<?php if (!empty($canonical)) : ?>
+    <meta property="og:url" content="<?= h($canonical) ?>">
+<?php endif; ?>
+<?php if (!empty($ogImage)) : ?>
+    <meta property="og:image" content="<?= h($ogImage) ?>">
+<?php endif; ?>
 <?php endif; ?>
 <?php if (!empty($faviconUrl)) : ?>
     <link rel="icon" href="<?= h($faviconUrl) ?>">

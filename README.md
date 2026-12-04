@@ -49,3 +49,7 @@ bash scripts/ci/check-no-secrets.sh
 - Implement one approved phase at a time; update the tracker and phase record.
 - Never commit `config/.env`, `config/app_local.php` or any credential.
 - Never trust tenant ids, prices or totals from the browser.
+
+## Phase 06 at a glance
+
+Online store → Pages (page builder with 26 widgets, versions, scheduling), Menus (main menu with product categories at any depth, footer menu), Media (store image library), Forms (messages, newsletter subscribers). See [docs/CMS.md](docs/CMS.md).

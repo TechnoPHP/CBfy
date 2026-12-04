@@ -1,0 +1,126 @@
+{
+  "type": "hero",
+  "name": "Hero / slider",
+  "category": "marketing",
+  "icon": "aspect-ratio",
+  "description": "A large banner with heading and buttons; add up to 5 slides for a slider.",
+  "requires": null,
+  "fields": {
+    "slides": {
+      "type": "items",
+      "label": "Slides",
+      "item_label": "Slide",
+      "min": 1,
+      "max": 5,
+      "fields": {
+        "image": {
+          "type": "media",
+          "label": "Background image",
+          "default": null
+        },
+        "heading": {
+          "type": "text",
+          "label": "Heading",
+          "max": 100,
+          "default": "Welcome to our store"
+        },
+        "text": {
+          "type": "text",
+          "label": "Text",
+          "max": 300,
+          "default": "",
+          "multiline": true
+        },
+        "button_label": {
+          "type": "text",
+          "label": "Button label",
+          "max": 40,
+          "default": "Shop now"
+        },
+        "button_link": {
+          "type": "link",
+          "label": "Button link",
+          "default": {
+            "kind": "home"
+          }
+        },
+        "button2_label": {
+          "type": "text",
+          "label": "Second button label",
+          "max": 40,
+          "default": ""
+        },
+        "button2_link": {
+          "type": "link",
+          "label": "Second button link",
+          "default": {
+            "kind": "none"
+          }
+        },
+        "align": {
+          "type": "select",
+          "label": "Text position",
+          "options": {
+            "start": "Left",
+            "center": "Centre",
+            "end": "Right"
+          },
+          "default": "start"
+        }
+      },
+      "default": [
+        {
+          "image": null,
+          "heading": "Welcome to our store",
+          "text": "Discover our latest collection.",
+          "button_label": "Shop now",
+          "button_link": {
+            "kind": "home"
+          },
+          "button2_label": "",
+          "button2_link": {
+            "kind": "none"
+          },
+          "align": "start"
+        }
+      ]
+    },
+    "height": {
+      "type": "select",
+      "label": "Height",
+      "options": {
+        "s": "Small",
+        "m": "Medium",
+        "l": "Large",
+        "screen": "Full screen"
+      },
+      "default": "m"
+    },
+    "background": {
+      "type": "theme_color",
+      "label": "Background when there is no image",
+      "allow": [
+        "primary",
+        "secondary",
+        "accent",
+        "surface"
+      ],
+      "default": "primary"
+    },
+    "overlay": {
+      "type": "select",
+      "label": "Shade over images (for readable text)",
+      "options": {
+        "none": "None",
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "default": "dark"
+    },
+    "autoplay": {
+      "type": "boolean",
+      "label": "Change slides automatically",
+      "default": true
+    }
+  }
+}

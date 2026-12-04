@@ -1,0 +1,62 @@
+{
+  "type": "newsletter",
+  "name": "Newsletter sign-up",
+  "category": "store",
+  "icon": "envelope-paper",
+  "description": "Collects email addresses with consent; see Forms → Subscribers.",
+  "requires": null,
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "Join our newsletter"
+    },
+    "text": {
+      "type": "text",
+      "label": "Text",
+      "max": 300,
+      "default": "News, offers and new arrivals, straight to your inbox.",
+      "multiline": true
+    },
+    "ask_name": {
+      "type": "boolean",
+      "label": "Ask for a name",
+      "default": false
+    },
+    "consent_text": {
+      "type": "text",
+      "label": "Consent text (shown next to the checkbox)",
+      "max": 500,
+      "default": "I agree to receive marketing emails. I can unsubscribe at any time.",
+      "multiline": true,
+      "required": true
+    },
+    "button_label": {
+      "type": "text",
+      "label": "Button label",
+      "max": 40,
+      "default": "Subscribe",
+      "required": true
+    },
+    "success_message": {
+      "type": "text",
+      "label": "Message after signing up",
+      "max": 200,
+      "default": "Thank you for subscribing!",
+      "required": true
+    },
+    "background": {
+      "type": "theme_color",
+      "label": "Background",
+      "allow": [
+        "none",
+        "surface",
+        "primary",
+        "secondary",
+        "accent"
+      ],
+      "default": "surface"
+    }
+  }
+}

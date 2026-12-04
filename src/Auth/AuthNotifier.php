@@ -5,12 +5,12 @@ namespace App\Auth;
 
 use App\Error\ApiException;
 use App\Mailer\AuthMailer;
+use App\Mailer\StoreTransport;
 use App\Settings\Integration\IntegrationCatalog;
 use App\Settings\Integration\IntegrationService;
 use App\Tenancy\TenantContextHolder;
 use Cake\Core\Configure;
 use Cake\Log\Log;
-use Cake\Mailer\Transport\SmtpTransport;
 use SensitiveParameter;
 use Throwable;
 
@@ -144,25 +144,7 @@ final class AuthNotifier
         $integrations = $this->integrations ?? IntegrationService::default();
         try {
             // Phase 04 (decision P4-D5): the store's SMTP when enabled and its last test passed.
-            try {
-                $smtp = $integrations->activeSmtp();
-            } catch (ApiException $e) {
-                throw $e;
-            } catch (Throwable $e) {
-                // Store SMTP cannot be active (e.g. store not migrated yet): platform default.
-                Log::warning('Store SMTP lookup failed; using the platform mail transport', ['cause' => $e::class]);
-                $smtp = null;
-            }
-            if ($smtp !== null) {
-                $config = $smtp['transport'];
-                unset($config['className']);
-                $mailer->setTransport(new SmtpTransport($config));
-                $mailer->setFrom($smtp['from_email'], $smtp['from_name']);
-                if ($smtp['reply_to'] !== null) {
-                    $mailer->setReplyTo($smtp['reply_to']);
-                }
-                $viaStore = true;
-            }
+            $viaStore = StoreTransport::configure($mailer, $integrations);
             $mailer->send($action, $args);
 
             return true;

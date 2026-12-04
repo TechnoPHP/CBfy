@@ -1,0 +1,33 @@
+{
+  "type": "video",
+  "name": "Video",
+  "category": "basic",
+  "icon": "play-btn",
+  "description": "A YouTube or Vimeo video.",
+  "requires": null,
+  "fields": {
+    "url": {
+      "type": "video",
+      "label": "YouTube or Vimeo link",
+      "default": ""
+    },
+    "title": {
+      "type": "text",
+      "label": "Video title (for screen readers)",
+      "max": 120,
+      "default": "Video",
+      "required": true
+    },
+    "ratio": {
+      "type": "select",
+      "label": "Shape",
+      "options": {
+        "16x9": "Wide (16:9)",
+        "4x3": "Classic (4:3)",
+        "1x1": "Square",
+        "9x16": "Tall (phone video)"
+      },
+      "default": "16x9"
+    }
+  }
+}

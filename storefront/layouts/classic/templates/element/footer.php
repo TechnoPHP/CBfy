@@ -5,6 +5,7 @@
  * @var \App\View\StorefrontView $this
  * @var array<string, mixed> $store
  * @var array<string, array<string, mixed>> $settings
+ * @var bool $landing Landing-page template (Phase 06): no footer menu.
  */
 $footer = $settings['footer'] ?? [];
 ?>
@@ -28,6 +29,9 @@ $footer = $settings['footer'] ?? [];
 <?php endif; ?>
             </div>
         </div>
+<?php if (empty($landing)) : ?>
+        <div class="mt-4"><?= $this->element('sf_footer_menu') ?></div>
+<?php endif; ?>
         <p class="small mt-4 mb-0">&copy; <?= date('Y') ?> <?= h($store['name']) ?></p>
     </div>
 </footer>

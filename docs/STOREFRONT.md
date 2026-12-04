@@ -1,6 +1,6 @@
 # Storefront (public store pages)
 
-Status: **Phase 05**: the foundation, home page, 404 and maintenance pages. CMS pages come in Phase 06, products in Phase 07, full SEO in Phase 20.
+Status: **Phase 05**: the foundation, home page, 404 and maintenance pages. **Phase 06**: CMS pages, the builder home page, menus, forms, redirects ([CMS.md](CMS.md)). Products in Phase 07, full SEO in Phase 20.
 
 Design (layouts and themes): [STOREFRONT_DESIGN.md](STOREFRONT_DESIGN.md).
 
@@ -19,9 +19,12 @@ Design (layouts and themes): [STOREFRONT_DESIGN.md](STOREFRONT_DESIGN.md).
 |---|---|---|
 | `/` | `Storefront\HomeController::index` | Live design. `?preview=draft` / `?preview_version=n` for admins with `design.view`. |
 | `/__design/preview` | `Storefront\DesignPreviewController::view` | Staff-only try-on preview ([STOREFRONT_DESIGN.md §7](STOREFRONT_DESIGN.md)) |
+| `/pages/{slug}` | `Storefront\PagesController::view` | Phase 06: the page's live version; archived pages 410 or a redirect; an old address of a moved page 301 |
+| `/__pages/preview/{uuid}[?version=n]` | `Storefront\PagePreviewController::view` | Phase 06: staff-only preview of a page's draft or a version (`pages.view`), samples for product widgets and categories |
+| `POST /forms/contact`, `POST /forms/newsletter` | `Storefront\FormsController` | Phase 06: storefront forms (303 back to the page, or the page again with 422) |
 | `/stores` | `Storefront\LocationsController::index` | "Our stores" (Addendum A): active locations marked for the locator, with opening hours ("Open now" in the store time zone), pick-up note and a directions link; an embedded Google map when the store's Google Maps integration is enabled with "show a map". 404 when no location is in the locator. The navigation gains "Our stores" automatically. |
 | `/admin`, `/admin/*` | `SpaController` | Store admin (unchanged) |
-| any other path | `Storefront\HomeController::notFound` | The layout's 404 page (unknown `/api/...` paths still get the JSON 404) |
+| any other path | `Storefront\HomeController::notFound` | A store redirect if one matches (Phase 06), otherwise the layout's 404 page (unknown `/api/...` paths still get the JSON 404) |
 
 - The platform host has no storefront: it gets the "no store at this address" page.
 - The CakePHP welcome page (`PagesController`, `/pages/*`) was removed in Phase 05.
@@ -34,6 +37,7 @@ Design (layouts and themes): [STOREFRONT_DESIGN.md](STOREFRONT_DESIGN.md).
 | Storefront status **maintenance** (Phase 04 setting) | The layout's maintenance page: **503** with `Retry-After: 3600`, `noindex`, `no-store`. |
 | Maintenance, viewed by a signed-in store admin | The store, with a "Maintenance mode" bar. A customer session doesn't count. |
 | No published design yet | The default design: Classic + Daylight with default settings. |
+| Home page (Phase 06) | `/` shows the published builder home page; until one is published (or after it is unpublished), the layout's built-in home page. |
 
 ## 4. Response headers
 
@@ -65,7 +69,10 @@ Design (layouts and themes): [STOREFRONT_DESIGN.md](STOREFRONT_DESIGN.md).
 | `settings` | the layout settings |
 | `themeCss` | the token CSS variables |
 | `logoUrl`, `faviconUrl` | image URLs (CDN, or a short signed URL) |
-| `navigation` | `[Home]`, plus "Our stores" when the locator has locations; Phase 06 menus replace it |
+| `navigation` | the main menu tree (`label`, `href`, `new_tab`, `children`, any depth; Phase 06). Without a saved menu: Home, plus "Our stores" when the locator has locations |
+| `footerMenu` | the footer menu tree (two levels; empty without one) |
+| `landing` | true on landing-page templates (no menus) |
+| `cmsPage`, `cms` | on CMS pages: the page (uuid, title, template, is_home) and its resolved sections / widgets (`PageRenderer`) |
 | `socialNetworks` | network names for the social links |
 | `sample` | true only in previews |
 | `adminBar` | preview / maintenance notice, only for admins |
@@ -74,5 +81,13 @@ Design (layouts and themes): [STOREFRONT_DESIGN.md](STOREFRONT_DESIGN.md).
 
 - **CSS size**: each layout's CSS includes all of Bootstrap (about 32 KB gzipped). Trimming unused components is possible later.
 - **Image URL lifetime**: without a CDN, image URLs are signed for 15 minutes. That is fine for pages rendered per request; set a CDN URL in the store's Media storage settings before adding full-page caching.
-- **Menu**: navigation shows Home only until Phase 06 menus.
-- **Products**: the product area is empty on the public storefront until Phase 07.
+- **Products**: product, category and review widgets render nothing on the public storefront until Phase 07 (previews show samples).
+- **Image sizes**: images are served as uploaded (no resized variants yet).
+
+## 7. CMS pages (Phase 06)
+
+- Rendered by the shared `Storefront/page.php` (a layout may override it) with the page's template: `default` (page title), `full_width`, `landing` (no menus).
+- `<title>`: the SEO title or the page title; meta description; Open Graph tags (`og:title`, `og:description`, `og:url`, `og:image` from the featured image).
+- Pages with a form are sent `no-store` and set the `sf_form` cookie (HttpOnly, SameSite=Lax).
+- CSP `frame-src`: `'none'`, or the video / map origins the page needs ([SECURITY.md](SECURITY.md) §13).
+- Menus: desktop mega menu (`sf_nav_links`), phone drill-down (`sf_drill_menu` inside `sf_mobile_menu`), footer menu (`sf_footer_menu`). The storefront script (`frontend/src/storefront/`) adds the mega menu, drill-down, countdowns and the hero slider; every page works without it.

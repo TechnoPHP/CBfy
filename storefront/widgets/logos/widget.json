@@ -1,0 +1,70 @@
+{
+  "type": "logos",
+  "name": "Logos",
+  "category": "marketing",
+  "icon": "award",
+  "description": "Logos of brands, partners or press.",
+  "requires": null,
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "As seen in"
+    },
+    "items": {
+      "type": "items",
+      "label": "Logos",
+      "item_label": "Logo",
+      "min": 1,
+      "max": 30,
+      "fields": {
+        "image": {
+          "type": "media",
+          "label": "Logo",
+          "default": null
+        },
+        "name": {
+          "type": "text",
+          "label": "Name (for screen readers)",
+          "max": 80,
+          "default": "Partner",
+          "required": true
+        },
+        "link": {
+          "type": "link",
+          "label": "Link",
+          "default": {
+            "kind": "none"
+          }
+        }
+      },
+      "default": [
+        {
+          "image": null,
+          "name": "Partner",
+          "link": {
+            "kind": "none"
+          }
+        }
+      ]
+    },
+    "grayscale": {
+      "type": "boolean",
+      "label": "Show in grey",
+      "default": true
+    },
+    "columns": {
+      "type": "select",
+      "label": "Items per row on desktop",
+      "options": {
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5",
+        "6": "6"
+      },
+      "default": "5"
+    }
+  }
+}

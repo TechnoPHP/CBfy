@@ -1,0 +1,31 @@
+{
+  "type": "map",
+  "name": "Map",
+  "category": "store",
+  "icon": "geo-alt",
+  "description": "Your primary location on a map (needs Google Maps in Integrations), or its address.",
+  "requires": null,
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "Visit us"
+    },
+    "height": {
+      "type": "select",
+      "label": "Map height",
+      "options": {
+        "s": "Small",
+        "m": "Medium",
+        "l": "Large"
+      },
+      "default": "m"
+    },
+    "show_address": {
+      "type": "boolean",
+      "label": "Show the address next to the map",
+      "default": true
+    }
+  }
+}

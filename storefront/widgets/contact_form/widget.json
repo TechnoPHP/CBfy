@@ -1,0 +1,47 @@
+{
+  "type": "contact_form",
+  "name": "Contact form",
+  "category": "store",
+  "icon": "envelope",
+  "description": "Lets visitors send you a message; it arrives in Forms → Messages and by email.",
+  "requires": null,
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "Contact us"
+    },
+    "intro": {
+      "type": "text",
+      "label": "Introduction",
+      "max": 300,
+      "default": "Send us a message and we'll get back to you.",
+      "multiline": true
+    },
+    "ask_phone": {
+      "type": "boolean",
+      "label": "Ask for a phone number",
+      "default": false
+    },
+    "button_label": {
+      "type": "text",
+      "label": "Button label",
+      "max": 40,
+      "default": "Send message",
+      "required": true
+    },
+    "success_message": {
+      "type": "text",
+      "label": "Message after sending",
+      "max": 200,
+      "default": "Thank you! We'll be in touch soon.",
+      "required": true
+    },
+    "recipient": {
+      "type": "email",
+      "label": "Send to (leave empty for the store contact email)",
+      "default": ""
+    }
+  }
+}

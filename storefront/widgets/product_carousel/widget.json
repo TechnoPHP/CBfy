@@ -1,0 +1,37 @@
+{
+  "type": "product_carousel",
+  "name": "Product carousel",
+  "category": "products",
+  "icon": "collection",
+  "description": "A scrolling row of products.",
+  "requires": "products",
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "You may also like"
+    },
+    "products": {
+      "type": "product_source",
+      "label": "Products",
+      "min": 1,
+      "max": 24,
+      "default": {
+        "source": "new",
+        "count": 12,
+        "category": null
+      }
+    },
+    "per_view": {
+      "type": "select",
+      "label": "Visible at once on desktop",
+      "options": {
+        "3": "3",
+        "4": "4",
+        "5": "5"
+      },
+      "default": "4"
+    }
+  }
+}

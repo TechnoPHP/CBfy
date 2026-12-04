@@ -274,7 +274,7 @@ final class LayoutSettingsValidator
      * @param bool $allowRelative Allow /path.
      * @return bool
      */
-    private static function validUrl(string $value, bool $allowRelative = true): bool
+    public static function validUrl(string $value, bool $allowRelative = true): bool
     {
         $value = trim($value);
         if (strlen($value) > 254 || preg_match('/[\s\x00-\x1F\x7F<>"\'\\\\]/', $value)) {

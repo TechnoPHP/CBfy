@@ -1,0 +1,50 @@
+{
+  "type": "heading",
+  "name": "Heading",
+  "category": "basic",
+  "icon": "type-h1",
+  "description": "A title for a part of the page.",
+  "requires": null,
+  "fields": {
+    "text": {
+      "type": "text",
+      "label": "Heading",
+      "max": 150,
+      "default": "Your heading",
+      "required": true
+    },
+    "level": {
+      "type": "select",
+      "label": "Size",
+      "options": {
+        "h1": "Largest (H1)",
+        "h2": "Large (H2)",
+        "h3": "Medium (H3)",
+        "h4": "Small (H4)"
+      },
+      "default": "h2"
+    },
+    "align": {
+      "type": "select",
+      "label": "Alignment",
+      "options": {
+        "start": "Left",
+        "center": "Centre",
+        "end": "Right"
+      },
+      "default": "start"
+    },
+    "color": {
+      "type": "theme_color",
+      "label": "Color",
+      "allow": [
+        "text",
+        "primary",
+        "secondary",
+        "accent",
+        "muted_text"
+      ],
+      "default": "text"
+    }
+  }
+}

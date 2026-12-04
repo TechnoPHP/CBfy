@@ -1,0 +1,52 @@
+{
+  "type": "gallery",
+  "name": "Gallery",
+  "category": "basic",
+  "icon": "images",
+  "description": "A grid of pictures.",
+  "requires": null,
+  "fields": {
+    "images": {
+      "type": "media_list",
+      "label": "Images",
+      "max": 24,
+      "default": []
+    },
+    "columns": {
+      "type": "select",
+      "label": "Pictures per row on desktop",
+      "options": {
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5"
+      },
+      "default": "3"
+    },
+    "shape": {
+      "type": "select",
+      "label": "Shape",
+      "options": {
+        "original": "Original",
+        "square": "Square",
+        "landscape": "Landscape (4:3)"
+      },
+      "default": "square"
+    },
+    "gap": {
+      "type": "select",
+      "label": "Space between",
+      "options": {
+        "none": "None",
+        "s": "Small",
+        "m": "Medium"
+      },
+      "default": "s"
+    },
+    "open_full": {
+      "type": "boolean",
+      "label": "Open the full picture when clicked",
+      "default": true
+    }
+  }
+}

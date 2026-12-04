@@ -1,0 +1,49 @@
+{
+  "type": "faq",
+  "name": "FAQ",
+  "category": "marketing",
+  "icon": "question-circle",
+  "description": "Questions and answers that open when clicked.",
+  "requires": null,
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "Frequently asked questions"
+    },
+    "items": {
+      "type": "items",
+      "label": "Questions",
+      "item_label": "Question",
+      "min": 1,
+      "max": 40,
+      "fields": {
+        "question": {
+          "type": "text",
+          "label": "Question",
+          "max": 200,
+          "default": "How long does delivery take?",
+          "required": true
+        },
+        "answer": {
+          "type": "richtext",
+          "label": "Answer",
+          "max": 3000,
+          "default": "<p>Most orders arrive within 3 to 5 working days.</p>"
+        }
+      },
+      "default": [
+        {
+          "question": "How long does delivery take?",
+          "answer": "<p>Most orders arrive within 3 to 5 working days.</p>"
+        }
+      ]
+    },
+    "first_open": {
+      "type": "boolean",
+      "label": "Open the first answer",
+      "default": false
+    }
+  }
+}

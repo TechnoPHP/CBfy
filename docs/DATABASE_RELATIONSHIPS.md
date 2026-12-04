@@ -114,3 +114,11 @@ erDiagram
 - Store themes are referenced by uuid (`theme_source = store`).
 - Images are referenced by id inside the JSON `layout_settings`. The asset service refuses to delete an image that a draft or publication references.
 - Publications keep a snapshot of the colors, so they never depend on a theme still existing.
+
+## Tenant database (Phase 06)
+
+- `page_versions.page_id` → `pages.id` (FK, cascade: versions belong to their page; pages are archived, not deleted).
+- `menu_items.menu_id` → `menus.id` and `menu_items.parent_id` → `menu_items.id` (FKs, cascade: removing an item removes its sub-items).
+- `menu_items.page_id`, `redirects.page_id`, `contact_messages.page_id`, `newsletter_subscribers.source_page_id`, `pages.featured_media_id`: plain references, no FK (a missing page or image is handled at render time).
+- Page content (JSON) references images by id and other pages by **uuid**; `media_usages` indexes the image references for the delete rule.
+- `pages.created_by` / `updated_by`, `page_versions.published_by`: staff ids, no FK (as in Phases 04–05).

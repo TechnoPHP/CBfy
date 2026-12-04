@@ -24,6 +24,13 @@ export const PERMISSIONS = {
   DESIGN_VIEW: 'design.view',
   DESIGN_MANAGE: 'design.manage',
   DESIGN_PUBLISH: 'design.publish',
+  PAGES_VIEW: 'pages.view',
+  PAGES_MANAGE: 'pages.manage',
+  PAGES_PUBLISH: 'pages.publish',
+  MEDIA_VIEW: 'media.view',
+  MEDIA_MANAGE: 'media.manage',
+  FORMS_VIEW: 'forms.view',
+  FORMS_MANAGE: 'forms.manage',
 } as const
 
 const BASE = '/admin/auth'

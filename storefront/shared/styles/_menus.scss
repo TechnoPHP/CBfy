@@ -1,0 +1,185 @@
+// Main menu (Phase 06, CR-03): desktop mega menu, phone drill-down, footer menu. Theme tokens only.
+
+// ------------------------------------------------------------------ desktop mega menu
+.sf-has-mega {
+  position: relative;
+}
+
+.sf-mega-item {
+  display: flex;
+  align-items: center;
+}
+
+.sf-mega-toggle {
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0.25rem 0.375rem 0.25rem 0;
+  margin-left: -0.375rem;
+  line-height: 1;
+  border-radius: var(--sf-radius);
+
+  &[aria-expanded='true'] span[aria-hidden] {
+    display: inline-block;
+    transform: rotate(180deg);
+  }
+}
+
+.sf-mega {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 1030;
+  background: var(--sf-background);
+  color: var(--sf-text);
+  border-top: 1px solid var(--sf-border);
+  border-bottom: 1px solid var(--sf-border);
+  box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.08);
+  padding-block: 1.5rem;
+  max-height: 70vh;
+  overflow-y: auto;
+  text-align: left;
+
+  a {
+    color: var(--sf-text);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--sf-link);
+      text-decoration: underline;
+    }
+  }
+}
+
+.sf-mega-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 1.5rem 2rem;
+}
+
+.sf-mega-heading {
+  display: block;
+  font-family: var(--sf-heading-font);
+  font-weight: var(--sf-heading-weight);
+  margin-bottom: 0.5rem;
+}
+
+.sf-mega-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9375rem;
+
+  li {
+    padding-block: 0.125rem;
+  }
+
+  // Level 4 and deeper: indented under their parent.
+  .sf-mega-list {
+    padding-left: 0.875rem;
+    border-left: 1px solid var(--sf-border);
+    margin-block: 0.25rem;
+    font-size: 0.875rem;
+  }
+}
+
+.sf-mega-all {
+  display: inline-block;
+  margin-top: 1.25rem;
+  font-weight: 600;
+}
+
+// ------------------------------------------------------------------ phone drill-down
+.sf-drill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  // Without JavaScript: every level listed, indented.
+  .sf-drill-list {
+    padding-left: 1rem;
+  }
+}
+
+.sf-drill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--sf-border);
+
+  a {
+    flex: 1;
+    padding: 0.75rem 0;
+    color: var(--sf-text);
+    text-decoration: none;
+  }
+}
+
+.sf-drill-next,
+.sf-drill-back {
+  background: none;
+  border: 0;
+  color: var(--sf-text);
+  padding: 0.5rem 0.75rem;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.sf-drill-back {
+  font-size: 1rem;
+  padding-left: 0;
+  font-weight: 600;
+}
+
+.sf-drill-all {
+  display: block;
+  padding: 0.75rem 0;
+  font-weight: 600;
+  border-bottom: 1px solid var(--sf-border);
+}
+
+.sf-drill:not([data-enhanced]) {
+  .sf-drill-meta,
+  .sf-drill-next {
+    display: none;
+  }
+}
+
+// With JavaScript: only the open level is visible.
+.sf-drill[data-enhanced] {
+  .sf-drill-sub {
+    display: none;
+  }
+
+  .sf-drill-list .sf-drill-list {
+    padding-left: 0;
+  }
+
+  // An item whose sub-menu is open: hide its siblings and its own row, show its sub-menu.
+  .sf-drill-list.sf-drill-has-open > .sf-drill-item:not(.sf-drill-open),
+  .sf-drill-list.sf-drill-has-open > .sf-drill-meta,
+  .sf-drill-open > .sf-drill-row {
+    display: none;
+  }
+
+  .sf-drill-open > .sf-drill-sub {
+    display: block;
+  }
+}
+
+// ------------------------------------------------------------------ footer menu
+.sf-footer-menu {
+  li {
+    padding-block: 0.1875rem;
+  }
+
+  a {
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

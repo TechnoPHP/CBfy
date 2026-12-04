@@ -25,6 +25,30 @@ class StorefrontView extends AppView
     }
 
     /**
+     * Render one page-builder widget (Phase 06): the active layout's override
+     * (templates/element/widget/<type>.php) when it has one, otherwise the widget's own template
+     * (storefront/widgets/<type>/template.php, a path from WidgetRegistry, never from a request).
+     *
+     * @param string $type Widget type.
+     * @param string $template Widget template path.
+     * @param array<string, mixed> $vars Variables (widget, settings, data, sample, ...).
+     * @return string
+     */
+    public function widget(string $type, string $template, array $vars): string
+    {
+        $override = 'widget' . DS . $type;
+        $layoutDir = (string)$this->getConfig('layoutDir');
+        if (is_file($layoutDir . 'templates' . DS . 'element' . DS . $override . '.php')) {
+            return $this->element('widget/' . $type, $vars);
+        }
+        if (!is_file($template)) {
+            return '';
+        }
+
+        return $this->_render($template, $vars + $this->viewVars);
+    }
+
+    /**
      * @param string|null $plugin Plugin (unused).
      * @param bool $cached Use cached paths.
      * @return list<string>

@@ -5,6 +5,7 @@
  * @var \App\View\StorefrontView $this
  * @var array<string, mixed> $store
  * @var array<string, array<string, mixed>> $settings
+ * @var bool $landing Landing-page template (Phase 06): no menus.
  */
 $nav = $settings['navigation'] ?? [];
 $sticky = !empty($settings['header']['sticky']);
@@ -18,12 +19,16 @@ $align = ($nav['alignment'] ?? 'start') === 'center' ? 'justify-content-center' 
             <span>Need help? <?= h($store['support_phone'] !== '' ? $store['support_phone'] : $store['contact_phone']) ?></span>
 <?php endif; ?>
         </div>
+<?php if (empty($landing)) : ?>
         <?= $this->element('sf_menu_toggle') ?>
+<?php endif; ?>
     </div>
-    <nav class="sf-nav d-none d-lg-block" aria-label="Main">
+<?php if (empty($landing)) : ?>
+    <nav class="sf-nav sf-has-mega d-none d-lg-block" aria-label="Main">
         <ul class="nav sf-container <?= $align ?>">
             <?= $this->element('sf_nav_links', ['linkClass' => 'nav-link']) ?>
         </ul>
     </nav>
     <?= $this->element('sf_mobile_menu') ?>
+<?php endif; ?>
 </header>

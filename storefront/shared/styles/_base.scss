@@ -6,6 +6,9 @@
 // theme. Layouts must never hard-code theme colors.
 
 @use 'bootstrap/scss/bootstrap';
+// Phase 06: page-builder widgets and the main / footer menus.
+@use 'widgets';
+@use 'menus';
 
 :root,
 [data-sf-theme] {

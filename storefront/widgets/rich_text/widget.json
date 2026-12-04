@@ -1,0 +1,35 @@
+{
+  "type": "rich_text",
+  "name": "Text",
+  "category": "basic",
+  "icon": "text-paragraph",
+  "description": "Paragraphs with bold, italic, links, lists and quotes.",
+  "requires": null,
+  "fields": {
+    "content": {
+      "type": "richtext",
+      "label": "Text",
+      "max": 10000,
+      "default": "<p>Tell your customers about your store, your products or your story.</p>"
+    },
+    "align": {
+      "type": "select",
+      "label": "Alignment",
+      "options": {
+        "start": "Left",
+        "center": "Centre",
+        "end": "Right"
+      },
+      "default": "start"
+    },
+    "width": {
+      "type": "select",
+      "label": "Text width",
+      "options": {
+        "full": "Full column",
+        "narrow": "Narrow (easier to read)"
+      },
+      "default": "full"
+    }
+  }
+}

@@ -54,6 +54,8 @@ Implement:
 
 Variants must support their own SKU, options, media association and inventory/pricing references as required by later phases.
 
+> **CR-03 (decided 2026-12-04, Phase 06 planning, P6-D15 … P6-D17):** the storefront **main menu is the category tree, automatically, at any depth**. Phase 06 builds the menu engine (unlimited depth), the "Product categories" source item, the desktop mega menu and the phone drill-down drawer, plus a `MenuSource` interface. Phase 07 must: give categories a **"show in menu" flag** and a **sort order** within their parent; implement `CategoryMenuSource` (active, visible categories only, in catalog order, links to category pages); add `category` and `product` menu-item link kinds; and clear the menu cache when categories change. See `docs/IMPLEMENTATION/CHANGE_REQUESTS.md` (CR-03).
+
 **Prerequisite for CR-01 (percentage markup, Phase 08):** every product (and variant, where variants are priced separately) must belong to at most one brand and to one or more categories in a hierarchy, and must be able to hold a cost/purchase price, so that Phase 08 can apply markup rules by product, brand or category. See `docs/IMPLEMENTATION/CHANGE_REQUESTS.md` (CR-01).
 
 ## 5. AWS S3 product image storage — mandatory

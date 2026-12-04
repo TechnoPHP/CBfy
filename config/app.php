@@ -163,6 +163,9 @@ return [
             'token_ip' => [20, 900],
             // Phase 04: integration connection tests, per integration per store.
             'integration_test' => [5, 600],
+            // Phase 06: storefront contact / newsletter forms, per visitor IP and per store.
+            'form_ip' => [5, 600],
+            'form_store' => [200, 3600],
         ],
         'tokenTtl' => [
             'invitation' => 259200,
@@ -250,6 +253,19 @@ return [
             'serialize' => true,
             'duration' => '+1 day',
             'url' => env('CACHE_RATE_LIMIT_URL', null),
+        ],
+
+        /*
+         * Rendered storefront menus (Phase 06, CR-03), per store and location. Cleared when a menu
+         * changes or a page is published/archived. Short duration so a missed clear heals itself.
+         */
+        'storefront_menus' => [
+            'className' => FileEngine::class,
+            'prefix' => 'sf_menu_',
+            'path' => CACHE . 'storefront' . DS,
+            'serialize' => true,
+            'duration' => '+10 minutes',
+            'url' => env('CACHE_STOREFRONT_MENUS_URL', null),
         ],
 
         '_cake_translations_' => [

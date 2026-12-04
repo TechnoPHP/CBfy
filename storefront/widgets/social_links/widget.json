@@ -1,0 +1,35 @@
+{
+  "type": "social_links",
+  "name": "Social links",
+  "category": "store",
+  "icon": "share",
+  "description": "Links to your social networks (from Design → Layout settings → Footer).",
+  "requires": null,
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "Follow us"
+    },
+    "style": {
+      "type": "select",
+      "label": "Style",
+      "options": {
+        "icons": "Icons",
+        "buttons": "Buttons with names"
+      },
+      "default": "buttons"
+    },
+    "align": {
+      "type": "select",
+      "label": "Alignment",
+      "options": {
+        "start": "Left",
+        "center": "Centre",
+        "end": "Right"
+      },
+      "default": "start"
+    }
+  }
+}

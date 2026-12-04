@@ -6,6 +6,7 @@ Requirements the user added after the original specification (`docs/claude-spec/
 |---|---|---|---|---|
 | CR-01 | 2026-12-03 | Percentage markup by product, brand or category | 08 (Pricing engine); prerequisites in 07 (Catalog) | Recorded; to be planned with Phase 08 |
 | CR-02 | 2026-12-04 | Store-owned S3 for all images; store locations configured by the store admin (branches, pick-up, warehouses) | 05 Addendum A (built); later use in 07, 13, 16, 18 | S3 and locations **implemented** in Phase 05 Addendum A; stock per location and click-and-collect recorded in the 13/16/18 briefs |
+| CR-03 | 2026-12-04 | Storefront main menu built from the product categories, at any number of levels | 06 (menu engine, mega menu, drawer); 07 (category source) | Phase 06 part **implemented** (menu engine, mega menu, drill-down, "Product categories" item); category source in Phase 07 |
 
 ## CR-01 — Percentage markup by product, brand or category
 
@@ -57,3 +58,16 @@ Requirements the user added after the original specification (`docs/claude-spec/
 - **Phase 18 (shipping)**: pick-up points as a delivery method; ship-from warehouse locations.
 
 **Follow-up for the Onboarding app (not scheduled):** Onboarding copies a template store's files into the platform bucket's `<uuid>/` folder. With store-owned buckets, a new store's template images must be uploaded again, or copied once the store's S3 is configured.
+
+## CR-03 — Main menu from product categories, n levels
+
+**User request (2026-12-04, Phase 06 planning):** "The main menu of the ecommerce storefront website will be created with the product catagories n number of levels."
+
+**Decided with the user (2026-12-04):**
+- The main menu **follows the category tree automatically, at any depth**; new categories and subcategories appear by themselves, and a category can be hidden from the menu. The admin adds extra links (pages, URLs, "Our stores") and reorders the items they control.
+- Desktop: a **mega menu** (level 2 as column headings, level 3+ as indented lists). Phones: a drawer you tap through level by level.
+- **Phase 06** builds the menu engine (unlimited depth), the "Product categories" source item, the mega menu and the drawer. **Phase 07** implements the category source.
+
+**Where it goes:**
+- **Phase 06** ([PHASE_06_PLAN.md](PHASE_06_PLAN.md) §7): `menu_items` tree without a depth limit, `MenuSource` interface, render caps (8 levels, 1,000 links), cache, accessibility.
+- **Phase 07** (`docs/claude-spec/phases/PHASE_07_CATALOG.md`, note added): categories need a "show in menu" flag and a sort order, and `CategoryMenuSource` implements the Phase 06 `MenuSource` interface; menu caches are cleared when categories change.

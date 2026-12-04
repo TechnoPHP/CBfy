@@ -167,6 +167,8 @@ final class TestTenants
                 'customer_sessions', 'customer_auth_tokens', 'customers', 'audit_events',
                 'site_settings', 'business_addresses', 'integration_configurations',
                 'store_themes', 'design_drafts', 'design_publications', 'storefront_assets',
+                'page_versions', 'pages', 'menu_items', 'menus', 'redirects', 'media_usages',
+                'contact_messages', 'newsletter_subscribers',
             ] as $table
         ) {
             $pdo->exec("DELETE FROM `{$table}`");

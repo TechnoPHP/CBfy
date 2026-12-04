@@ -1,0 +1,58 @@
+{
+  "type": "image",
+  "name": "Image",
+  "category": "basic",
+  "icon": "image",
+  "description": "One picture from your media library, with an optional caption and link.",
+  "requires": null,
+  "fields": {
+    "image": {
+      "type": "media",
+      "label": "Image",
+      "default": null
+    },
+    "alt": {
+      "type": "text",
+      "label": "Description for screen readers (leave empty to use the media library's)",
+      "max": 150,
+      "default": ""
+    },
+    "caption": {
+      "type": "text",
+      "label": "Caption",
+      "max": 200,
+      "default": ""
+    },
+    "link": {
+      "type": "link",
+      "label": "Link",
+      "default": {
+        "kind": "none"
+      }
+    },
+    "size": {
+      "type": "select",
+      "label": "Size",
+      "options": {
+        "auto": "Original size (up to the column)",
+        "full": "Fill the column"
+      },
+      "default": "full"
+    },
+    "align": {
+      "type": "select",
+      "label": "Alignment",
+      "options": {
+        "start": "Left",
+        "center": "Centre",
+        "end": "Right"
+      },
+      "default": "start"
+    },
+    "rounded": {
+      "type": "boolean",
+      "label": "Rounded corners",
+      "default": false
+    }
+  }
+}

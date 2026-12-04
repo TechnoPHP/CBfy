@@ -95,3 +95,7 @@ RequestIdMiddleware → ErrorHandlerMiddleware → TenantResolutionMiddleware �
 - Health: `/api/v1/health/live`, `/api/v1/health/ready`.
 - Background jobs/queues: Deferred (no consumer yet). Jobs carry the tenant uuid and run inside `TenantScope::run()` (Phase 02).
 - Caching: Cake file cache (default). Redis: Deferred (extension not installed locally).
+
+## 8. CMS (Phase 06)
+
+`src/Cms/` holds the CMS domain: `PageService` (drafts, versions, scheduling, archive), `PageContent` (content structure), `Fields/FieldValidator`, `Widgets/WidgetRegistry` (widgets as folders in `storefront/widgets/`), `Menu/` (menus, sources, cache), `RedirectService`, `MediaUsage`, `Forms/` (submissions, guard, inbox), `Render/PageRenderer` (template data, `CatalogFeed` for Phase 07). Controllers stay thin (`Controller/Api/V1/Admin/{Pages,Widgets,Menus,Redirects,Media,Forms}Controller`, `Controller/Storefront/{Pages,PagePreview,Forms}Controller`). The admin SPA module is `frontend/src/modules/cms/` (the page builder is a lazy-loaded chunk). See [CMS.md](CMS.md).

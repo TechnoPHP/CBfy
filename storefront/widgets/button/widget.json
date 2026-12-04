@@ -1,0 +1,60 @@
+{
+  "type": "button",
+  "name": "Button",
+  "category": "basic",
+  "icon": "hand-index",
+  "description": "A single button or link.",
+  "requires": null,
+  "fields": {
+    "label": {
+      "type": "text",
+      "label": "Label",
+      "max": 40,
+      "default": "Shop now",
+      "required": true
+    },
+    "link": {
+      "type": "link",
+      "label": "Link",
+      "default": {
+        "kind": "home"
+      }
+    },
+    "style": {
+      "type": "select",
+      "label": "Style",
+      "options": {
+        "primary": "Primary",
+        "secondary": "Secondary",
+        "outline": "Outline",
+        "link": "Text link"
+      },
+      "default": "primary"
+    },
+    "size": {
+      "type": "select",
+      "label": "Size",
+      "options": {
+        "sm": "Small",
+        "md": "Medium",
+        "lg": "Large"
+      },
+      "default": "md"
+    },
+    "align": {
+      "type": "select",
+      "label": "Alignment",
+      "options": {
+        "start": "Left",
+        "center": "Centre",
+        "end": "Right"
+      },
+      "default": "start"
+    },
+    "full_width": {
+      "type": "boolean",
+      "label": "Full width",
+      "default": false
+    }
+  }
+}

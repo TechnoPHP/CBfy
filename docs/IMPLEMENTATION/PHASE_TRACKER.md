@@ -10,7 +10,7 @@ A phase is Complete only after the user reviews the completion report and approv
 | 03 | Authentication & authorization | **Complete** (implemented and user-approved 2026-12-03, incl. Addenda A/B role management and Onboarding app changes; CI green on 3fa5ae6) | [PHASE_03_PLAN.md](PHASE_03_PLAN.md) | [PHASE_03_RECORD.md](PHASE_03_RECORD.md), [planning log](PHASE_03_PLANNING_LOG.md), [implementation log](PHASE_03_IMPLEMENTATION_LOG.md) |
 | 04 | Tenant administration & store configuration | **Complete** (implemented 2026-12-03, user-approved 2026-12-04; committed in 6f61c32; CI pending push) | [PHASE_04_PLAN.md](PHASE_04_PLAN.md) | [PHASE_04_RECORD.md](PHASE_04_RECORD.md), [planning log](PHASE_04_PLANNING_LOG.md), [implementation log](PHASE_04_IMPLEMENTATION_LOG.md) |
 | 05 | Theme management (layouts & themes) | **Complete** (implemented 2026-12-04 incl. Addendum A: store-owned S3, locations; user-approved 2026-12-04; committed in dd24ace) | [PHASE_05_PLAN.md](PHASE_05_PLAN.md) | [PHASE_05_RECORD.md](PHASE_05_RECORD.md), [planning log](PHASE_05_PLANNING_LOG.md), [implementation log](PHASE_05_IMPLEMENTATION_LOG.md) |
-| 06 | CMS & visual page builder | Not started | | |
+| 06 | CMS & visual page builder | **Awaiting review** (implemented 2026-12-04 incl. CR-03 menu engine; CI pending push) | [PHASE_06_PLAN.md](PHASE_06_PLAN.md) | [PHASE_06_RECORD.md](PHASE_06_RECORD.md), [planning log](PHASE_06_PLANNING_LOG.md), [implementation log](PHASE_06_IMPLEMENTATION_LOG.md) |
 | 07 | Product & catalog | Not started | | |
 | 08 | Pricing engine | Not started (includes change request CR-01: percentage markup by product, brand or category; see [CHANGE_REQUESTS.md](CHANGE_REQUESTS.md)) | | |
 | 09 | Discount engine | Not started | | |

@@ -27,7 +27,19 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     title: 'Online store',
-    items: [{ to: '/design', label: 'Design', anyOf: [PERMISSIONS.DESIGN_VIEW] }],
+    items: [
+      { to: '/design', label: 'Design', anyOf: [PERMISSIONS.DESIGN_VIEW] },
+      { to: '/pages', label: 'Pages', anyOf: [PERMISSIONS.PAGES_VIEW] },
+      { to: '/menus', label: 'Menus', anyOf: [PERMISSIONS.PAGES_VIEW] },
+      { to: '/media', label: 'Media', anyOf: [PERMISSIONS.MEDIA_VIEW] },
+    ],
+  },
+  {
+    title: 'Forms',
+    items: [
+      { to: '/forms/messages', label: 'Messages', anyOf: [PERMISSIONS.FORMS_VIEW] },
+      { to: '/forms/subscribers', label: 'Subscribers', anyOf: [PERMISSIONS.FORMS_VIEW] },
+    ],
   },
   {
     title: 'Store',

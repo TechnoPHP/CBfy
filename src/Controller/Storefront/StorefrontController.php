@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Storefront;
 
+use App\Cms\Forms\FormGuard;
 use App\Storefront\StorefrontPage;
 use App\Tenancy\TenantContextHolder;
 use App\View\StorefrontView;
@@ -26,15 +27,16 @@ abstract class StorefrontController extends Controller
      *
      * @param \App\Storefront\StorefrontPage $page Storefront services.
      * @param array<string, mixed> $design Design (live, version, draft or combination).
-     * @param string $template home|not_found|maintenance
-     * @param array<string, mixed> $options status, title, noindex, sample, adminBar, frame ('none'|'self'), cache
+     * @param string $template home|not_found|maintenance|stores|page
+     * @param array<string, mixed> $options status, title, noindex, sample, adminBar, frame ('none'|'self'), cache,
+     *   frames, landing, ogImage, cookies
      * @return \Cake\Http\Response
      */
     protected function renderPage(StorefrontPage $page, array $design, string $template, array $options = []): Response
     {
         TenantContextHolder::require();
         $layout = $page->renderer->layoutFor($design);
-        $vars = $page->renderer->viewVars($design);
+        $vars = $page->renderer->viewVars($design, (bool)($options['sample'] ?? false));
         $nonce = rtrim(strtr(base64_encode(random_bytes(18)), '+/', '-_'), '=');
         $settings = $vars['settings'];
         $layoutSettings = $settings['layout'] ?? [];
@@ -45,7 +47,9 @@ abstract class StorefrontController extends Controller
         ]);
         $logoWidth = (int)($settings['brand']['logo_width'] ?? 150);
         $noindex = (bool)($options['noindex'] ?? false);
-        $title = isset($options['title']) ? $options['title'] . ' | ' . $vars['store']['name'] : $vars['store']['name'];
+        $title = isset($options['title']) && $options['title'] !== ''
+            ? $options['title'] . ' | ' . $vars['store']['name']
+            : $vars['store']['name'];
 
         $this->set($vars + [
             'pageTitle' => $title,
@@ -59,6 +63,8 @@ abstract class StorefrontController extends Controller
             'cspNonce' => $nonce,
             'bodyClass' => $bodyClass,
             'currentPath' => $this->request->getPath(),
+            'landing' => (bool)($options['landing'] ?? false),
+            'ogImage' => $options['ogImage'] ?? null,
         ]);
         $this->viewBuilder()
             ->setClassName(StorefrontView::class)
@@ -82,8 +88,63 @@ abstract class StorefrontController extends Controller
         if (isset($options['retryAfter'])) {
             $response = $response->withHeader('Retry-After', (string)$options['retryAfter']);
         }
+        foreach ((array)($options['cookies'] ?? []) as $cookie) {
+            $response = $response->withCookie($cookie);
+        }
 
         return $this->response = $response;
+    }
+
+    /**
+     * Render a CMS page (Phase 06): its sections and widgets inside the layout.
+     *
+     * @param \App\Storefront\StorefrontPage $page Storefront services.
+     * @param array<string, mixed> $design Design.
+     * @param array<string, mixed> $cms Page (PageService: publicBySlug/publicHome/preview).
+     * @param array<string, mixed> $options renderPage options, plus formState.
+     * @return \Cake\Http\Response
+     */
+    protected function renderCmsPage(StorefrontPage $page, array $design, array $cms, array $options = []): Response
+    {
+        $sample = (bool)($options['sample'] ?? false);
+        $built = $page->pageRenderer->build($cms['content'], [
+            'timezone' => (string)$page->settings->get('regional', 'timezone'),
+            'sample' => $sample,
+        ]);
+        $formToken = null;
+        if ($built['forms']) {
+            [$cookie, $isNew] = FormGuard::cookieValue($this->request);
+            $formToken = FormGuard::token($cookie);
+            if ($isNew) {
+                $options['cookies'][] = FormGuard::cookie($cookie, $this->request->is('https'));
+            }
+            // A page with a form must not be cached with someone else's token.
+            $options['cache'] = 'no-store';
+        }
+        $sent = $this->request->getQuery('sent');
+        $this->set([
+            'cmsPage' => [
+                'uuid' => $cms['uuid'],
+                'title' => $cms['title'],
+                'template' => $cms['template'],
+                'is_home' => $cms['is_home'],
+            ],
+            'cms' => $built,
+            'formToken' => $formToken,
+            'formState' => $options['formState'] ?? null,
+            'sentWidget' => is_string($sent) ? $sent : null,
+        ]);
+        $featured = $page->pageRenderer->image($cms['featured_media_id'] ?? null);
+        $title = $cms['seo_title'] !== '' ? $cms['seo_title'] : ($cms['is_home'] ? null : $cms['title']);
+
+        return $this->renderPage($page, $design, 'page', $options + [
+            'title' => $title,
+            'description' => $cms['seo_description'] !== '' ? $cms['seo_description'] : null,
+            'noindex' => (bool)$cms['noindex'],
+            'frames' => $built['frames'],
+            'landing' => $cms['template'] === 'landing',
+            'ogImage' => $featured['url'] ?? null,
+        ]);
     }
 
     /**
@@ -92,10 +153,15 @@ abstract class StorefrontController extends Controller
      * @param \App\Storefront\StorefrontPage $page Storefront services.
      * @param string $template Template for an open store.
      * @param array<string, mixed> $options Options.
+     * @param array<string, mixed>|null $cms A CMS page to render instead of the template (Phase 06).
      * @return \Cake\Http\Response
      */
-    protected function renderLive(StorefrontPage $page, string $template, array $options = []): Response
-    {
+    protected function renderLive(
+        StorefrontPage $page,
+        string $template,
+        array $options = [],
+        ?array $cms = null,
+    ): Response {
         TenantContextHolder::require();
         $design = $page->designs->live();
         $maintenance = $page->settings->get('storefront', 'status') === 'maintenance';
@@ -119,8 +185,28 @@ abstract class StorefrontController extends Controller
             $options['noindex'] = true;
             $options['cache'] = 'no-store';
         }
+        if ($cms !== null) {
+            return $this->renderCmsPage($page, $design, $cms, $options);
+        }
 
         return $this->renderPage($page, $design, $template, $options);
+    }
+
+    /**
+     * A redirect to a store path or an https address (validated when the redirect was saved).
+     *
+     * @param string $to Target.
+     * @param int $code 301|302
+     * @return \Cake\Http\Response
+     */
+    protected function redirectTo(string $to, int $code): Response
+    {
+        $code = in_array($code, [301, 302], true) ? $code : 301;
+
+        return $this->response = $this->response
+            ->withStatus($code)
+            ->withHeader('Location', $to)
+            ->withHeader('Cache-Control', $code === 301 ? 'public, max-age=3600' : 'no-cache');
     }
 
     /**

@@ -1,0 +1,85 @@
+{
+  "type": "testimonials",
+  "name": "Testimonials",
+  "category": "marketing",
+  "icon": "chat-quote",
+  "description": "What your customers say about you.",
+  "requires": null,
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "What our customers say"
+    },
+    "items": {
+      "type": "items",
+      "label": "Testimonials",
+      "item_label": "Testimonial",
+      "min": 1,
+      "max": 12,
+      "fields": {
+        "quote": {
+          "type": "text",
+          "label": "Quote",
+          "max": 600,
+          "default": "Lovely products and fast delivery!",
+          "multiline": true,
+          "required": true
+        },
+        "name": {
+          "type": "text",
+          "label": "Name",
+          "max": 80,
+          "default": "A happy customer"
+        },
+        "role": {
+          "type": "text",
+          "label": "Place or role",
+          "max": 80,
+          "default": ""
+        },
+        "photo": {
+          "type": "media",
+          "label": "Photo",
+          "default": null
+        },
+        "rating": {
+          "type": "integer",
+          "label": "Stars (0 = none)",
+          "min": 0,
+          "max": 5,
+          "default": 5
+        }
+      },
+      "default": [
+        {
+          "quote": "Lovely products and fast delivery!",
+          "name": "A happy customer",
+          "role": "",
+          "photo": null,
+          "rating": 5
+        }
+      ]
+    },
+    "display": {
+      "type": "select",
+      "label": "Show as",
+      "options": {
+        "grid": "Grid",
+        "scroll": "Scrolling row"
+      },
+      "default": "grid"
+    },
+    "columns": {
+      "type": "select",
+      "label": "Per row on desktop",
+      "options": {
+        "1": "1",
+        "2": "2",
+        "3": "3"
+      },
+      "default": "3"
+    }
+  }
+}

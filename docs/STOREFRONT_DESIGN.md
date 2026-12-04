@@ -85,6 +85,10 @@ Create `storefront/layouts/<code>/` containing:
 | `sf_products` | sample products, in previews only |
 | `sf_social` | social links |
 | `sf_address` | the business address |
+| `sf_nav_links` | the main menu (Phase 06: mega menu for items with sub-items) |
+| `sf_drill_menu` | the phone menu as a level-by-level drill-down (Phase 06) |
+| `sf_footer_menu` | the footer menu (Phase 06) |
+| `widget_products`, `widget_category_card` | cards used by the product / category widgets (Phase 06) |
 | `sf_scripts` | the storefront script |
 
 **Manifest** (`layout.json`):
@@ -193,3 +197,10 @@ Previews run in `<iframe sandbox="allow-same-origin">`: no scripts run inside th
 - **Text settings** are escaped in templates. **URLs** are `https` or site-relative.
 - **Response headers**: the storefront sends a CSP with no inline scripts and a nonce for the single style block, plus `X-Frame-Options` and `nosniff` (see [STOREFRONT.md](STOREFRONT.md)).
 - **Isolation**: everything is per store (tenant database). Another store's custom theme or image ids are not found.
+
+## 10. Phase 06 and layouts
+
+- **Page templates** (`default`, `full_width`, `landing`) are shared by every layout (`storefront/shared/templates/Storefront/page.php`). A layout may override the file. Layouts hide the main menu, the phone menu and the footer menu when `$landing` is true.
+- **Widgets** render with their own templates (`storefront/widgets/<type>/template.php`). A layout may restyle any widget with `templates/element/widget/<type>.php` ([CMS.md](CMS.md) §2).
+- **Widget colors** are theme color names, mapped by `storefront/shared/styles/_widgets.scss` to the `--sf-*` tokens (`.sf-bg-*`, `.sf-text-*`, `.sf-border-*`), so pages follow the theme in every layout.
+- **Home page hero**: once a store publishes its builder home page, the layout's "Home page hero" settings are no longer used (the builder's hero widget replaces them). The home page is seeded from them the first time it is opened.

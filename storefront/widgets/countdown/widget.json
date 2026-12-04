@@ -1,0 +1,48 @@
+{
+  "type": "countdown",
+  "name": "Countdown",
+  "category": "marketing",
+  "icon": "hourglass-split",
+  "description": "Counts down to a date, e.g. the end of a sale.",
+  "requires": null,
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "Sale ends in"
+    },
+    "ends_at": {
+      "type": "datetime",
+      "label": "Ends at (store time zone)",
+      "default": ""
+    },
+    "when_over": {
+      "type": "select",
+      "label": "When the time is over",
+      "options": {
+        "hide": "Hide the countdown",
+        "message": "Show a message"
+      },
+      "default": "hide"
+    },
+    "over_message": {
+      "type": "text",
+      "label": "Message when over",
+      "max": 160,
+      "default": "This offer has ended."
+    },
+    "background": {
+      "type": "theme_color",
+      "label": "Background",
+      "allow": [
+        "none",
+        "surface",
+        "primary",
+        "secondary",
+        "accent"
+      ],
+      "default": "surface"
+    }
+  }
+}

@@ -11,6 +11,9 @@ use Cake\Http\Response;
 
 /**
  * Public storefront pages (Phase 05): the home page and the layout's 404 page.
+ *
+ * Phase 06 (P6-D1): once the store publishes its builder home page, / shows it; until then the
+ * layout's built-in home page. Unknown paths check the store's redirects before the 404 page.
  */
 class HomeController extends StorefrontController
 {
@@ -24,6 +27,7 @@ class HomeController extends StorefrontController
     public function index(StorefrontPage $page): Response
     {
         $this->request->allowMethod(['get', 'head']);
+        $home = $page->pages->publicHome();
         $draft = $this->request->getQuery('preview') === 'draft';
         $version = $this->request->getQuery('preview_version');
         if ($draft || is_string($version)) {
@@ -33,7 +37,7 @@ class HomeController extends StorefrontController
                     ? $page->designs->version((int)$version)
                     : null);
                 if ($design !== null) {
-                    return $this->renderPage($page, $design, 'home', [
+                    $options = [
                         'noindex' => true,
                         'cache' => 'no-store',
                         'sample' => true,
@@ -45,16 +49,21 @@ class HomeController extends StorefrontController
                             'link' => '/admin/design',
                             'link_label' => 'Back to the design editor',
                         ],
-                    ]);
+                    ];
+
+                    return $home !== null
+                        ? $this->renderCmsPage($page, $design, $home, $options)
+                        : $this->renderPage($page, $design, 'home', $options);
                 }
             }
         }
 
-        return $this->renderLive($page, 'home', ['cache' => 'no-cache']);
+        return $this->renderLive($page, 'home', ['cache' => 'no-cache'], $home);
     }
 
     /**
-     * Any other path on a store host: the layout's 404 page (JSON 404 for unknown /api paths).
+     * Any other path on a store host: a redirect if the store has one for it, otherwise the
+     * layout's 404 page (JSON 404 for unknown /api paths).
      *
      * @param \App\Storefront\StorefrontPage $page Storefront services.
      * @return \Cake\Http\Response
@@ -64,6 +73,12 @@ class HomeController extends StorefrontController
         $path = $this->request->getPath();
         if ($path === '/api' || str_starts_with($path, '/api/')) {
             throw new NotFoundException();
+        }
+        if ($this->request->is(['get', 'head'])) {
+            $redirect = $page->redirects->match($path);
+            if ($redirect !== null) {
+                return $this->redirectTo($redirect['to'], $redirect['code']);
+            }
         }
 
         return $this->renderLive($page, 'not_found', [

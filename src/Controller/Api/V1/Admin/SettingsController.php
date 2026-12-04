@@ -54,6 +54,11 @@ class SettingsController extends AuthenticatedApiController
                 ['action LIKE' => 'address.%'],
                 ['action LIKE' => 'integration.%'],
                 ['action LIKE' => 'design.%'],
+                // Phase 06: pages, menus, redirects and media changes.
+                ['action LIKE' => 'page.%'],
+                ['action LIKE' => 'menu.%'],
+                ['action LIKE' => 'redirect.%'],
+                ['action LIKE' => 'media.%'],
             ]])
             ->orderBy(['occurred_at' => 'DESC', 'id' => 'DESC'])
             ->disableHydration();

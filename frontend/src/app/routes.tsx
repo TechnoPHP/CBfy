@@ -9,6 +9,12 @@ import {
   ResetPasswordPage,
 } from '../modules/auth/PasswordPages'
 import { DashboardPage } from '../modules/dashboard/DashboardPage'
+import { MessagesPage, SubscribersPage } from '../modules/cms/FormsPages'
+import { LazyPageEditor } from '../modules/cms/LazyPageEditor'
+import { MediaPage } from '../modules/cms/MediaPage'
+import { MenusPage } from '../modules/cms/MenusPage'
+import { PagesPage } from '../modules/cms/PagesPage'
+import { RedirectsPage } from '../modules/cms/RedirectsPage'
 import { DesignPage } from '../modules/design/DesignPage'
 import { RolesPage } from '../modules/roles/RolesPage'
 import { HistoryPage } from '../modules/settings/HistoryPage'
@@ -74,6 +80,27 @@ export const adminRoutes: RouteObject[] = [
                   </RequirePermission>
                 ),
               },
+              {
+                path: 'pages',
+                element: (
+                  <RequirePermission permission={PERMISSIONS.PAGES_VIEW}>
+                    <PagesPage />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'pages/:uuid',
+                element: (
+                  <RequirePermission permission={PERMISSIONS.PAGES_VIEW}>
+                    <LazyPageEditor />
+                  </RequirePermission>
+                ),
+              },
+              { path: 'redirects', element: <RequirePermission permission={PERMISSIONS.PAGES_VIEW}><RedirectsPage /></RequirePermission> },
+              { path: 'menus', element: <RequirePermission permission={PERMISSIONS.PAGES_VIEW}><MenusPage /></RequirePermission> },
+              { path: 'media', element: <RequirePermission permission={PERMISSIONS.MEDIA_VIEW}><MediaPage /></RequirePermission> },
+              { path: 'forms/messages', element: <RequirePermission permission={PERMISSIONS.FORMS_VIEW}><MessagesPage /></RequirePermission> },
+              { path: 'forms/subscribers', element: <RequirePermission permission={PERMISSIONS.FORMS_VIEW}><SubscribersPage /></RequirePermission> },
               {
                 path: 'settings',
                 element: <SettingsLayout />,

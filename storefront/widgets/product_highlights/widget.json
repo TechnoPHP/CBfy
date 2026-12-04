@@ -1,0 +1,45 @@
+{
+  "type": "product_highlights",
+  "name": "Featured, new or best-selling",
+  "category": "products",
+  "icon": "stars",
+  "description": "A ready-made row of featured, newest or best-selling products.",
+  "requires": "products",
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "Featured products"
+    },
+    "collection": {
+      "type": "select",
+      "label": "Which products",
+      "options": {
+        "featured": "Featured",
+        "new": "Newest",
+        "best_selling": "Best-selling"
+      },
+      "default": "featured"
+    },
+    "count": {
+      "type": "integer",
+      "label": "How many",
+      "min": 2,
+      "max": 12,
+      "default": 4
+    },
+    "columns": {
+      "type": "select",
+      "label": "Items per row on desktop",
+      "options": {
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5",
+        "6": "6"
+      },
+      "default": "4"
+    }
+  }
+}

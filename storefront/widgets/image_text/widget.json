@@ -1,0 +1,58 @@
+{
+  "type": "image_text",
+  "name": "Image with text",
+  "category": "basic",
+  "icon": "layout-split",
+  "description": "A picture next to a heading, text and a button.",
+  "requires": null,
+  "fields": {
+    "image": {
+      "type": "media",
+      "label": "Image",
+      "default": null
+    },
+    "image_position": {
+      "type": "select",
+      "label": "Image position",
+      "options": {
+        "start": "Left",
+        "end": "Right"
+      },
+      "default": "start"
+    },
+    "image_width": {
+      "type": "select",
+      "label": "Image width",
+      "options": {
+        "third": "One third",
+        "half": "Half"
+      },
+      "default": "half"
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 150,
+      "default": "Made with care"
+    },
+    "text": {
+      "type": "richtext",
+      "label": "Text",
+      "max": 3000,
+      "default": "<p>Share what makes your products special.</p>"
+    },
+    "button_label": {
+      "type": "text",
+      "label": "Button label",
+      "max": 40,
+      "default": ""
+    },
+    "button_link": {
+      "type": "link",
+      "label": "Button link",
+      "default": {
+        "kind": "none"
+      }
+    }
+  }
+}

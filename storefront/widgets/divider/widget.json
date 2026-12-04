@@ -1,0 +1,42 @@
+{
+  "type": "divider",
+  "name": "Divider",
+  "category": "basic",
+  "icon": "dash-lg",
+  "description": "A horizontal line.",
+  "requires": null,
+  "fields": {
+    "style": {
+      "type": "select",
+      "label": "Line",
+      "options": {
+        "solid": "Solid",
+        "dashed": "Dashed",
+        "dotted": "Dotted"
+      },
+      "default": "solid"
+    },
+    "width": {
+      "type": "select",
+      "label": "Width",
+      "options": {
+        "full": "Full",
+        "half": "Half",
+        "short": "Short"
+      },
+      "default": "full"
+    },
+    "color": {
+      "type": "theme_color",
+      "label": "Color",
+      "allow": [
+        "border",
+        "primary",
+        "secondary",
+        "accent",
+        "muted_text"
+      ],
+      "default": "border"
+    }
+  }
+}

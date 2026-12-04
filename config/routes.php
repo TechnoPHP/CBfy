@@ -25,17 +25,26 @@ use Authorization\Middleware\AuthorizationMiddleware;
 use Authorization\Middleware\RequestAuthorizationMiddleware;
 use Cake\Core\Configure;
 use Cake\Http\Middleware\CsrfProtectionMiddleware;
+use Psr\Http\Message\ServerRequestInterface;
 use Cake\Routing\Route\DashedRoute;
 use Cake\Routing\RouteBuilder;
 
 return function (RouteBuilder $routes): void {
     $routes->setRouteClass(DashedRoute::class);
 
-    $routes->registerMiddleware('csrf', new CsrfProtectionMiddleware([
+    $csrf = new CsrfProtectionMiddleware([
         'httponly' => true,
         'secure' => !in_array((string)env('APP_ENV', 'production'), ['development', 'test'], true),
         'samesite' => 'Lax',
-    ]));
+    ]);
+    // Phase 06: the storefront contact / newsletter forms are protected by App\Cms\Forms\FormGuard
+    // instead (its own HttpOnly SameSite=Lax cookie + HMAC token, plus time and honeypot checks), so
+    // a visitor whose token expired sees the page again with a message rather than a bare 403.
+    $csrf->skipCheckCallback(
+        fn(ServerRequestInterface $request): bool => $request->getMethod() === 'POST'
+            && in_array($request->getUri()->getPath(), ['/forms/contact', '/forms/newsletter'], true),
+    );
+    $routes->registerMiddleware('csrf', $csrf);
 
     /*
      * Versioned JSON API.
@@ -258,6 +267,60 @@ return function (RouteBuilder $routes): void {
                     ['controller' => 'StorefrontAssets', 'action' => 'delete', '_method' => 'DELETE', '_permission' => Permission::DESIGN_MANAGE],
                     ['pass' => ['id'], 'id' => '[0-9]{1,10}'],
                 );
+                /*
+                 * CMS & page builder (Phase 06): pages, widgets, menus, redirects, media, forms.
+                 */
+                $uuid = ['uuid' => '[0-9a-f-]{36}'];
+                $version = ['version' => '[0-9]{1,9}'];
+                $id = ['id' => '[0-9]{1,10}'];
+                $location = ['location' => 'header|footer'];
+                foreach (
+                    [
+                        ['GET', '/pages', 'Pages', 'index', Permission::PAGES_VIEW, []],
+                        ['POST', '/pages', 'Pages', 'add', Permission::PAGES_MANAGE, []],
+                        ['GET', '/pages/home', 'Pages', 'home', Permission::PAGES_VIEW, []],
+                        ['GET', '/pages/{uuid}', 'Pages', 'view', Permission::PAGES_VIEW, $uuid],
+                        ['PUT', '/pages/{uuid}', 'Pages', 'edit', Permission::PAGES_MANAGE, $uuid],
+                        ['DELETE', '/pages/{uuid}/draft', 'Pages', 'discard', Permission::PAGES_MANAGE, $uuid],
+                        ['POST', '/pages/{uuid}/duplicate', 'Pages', 'duplicate', Permission::PAGES_MANAGE, $uuid],
+                        ['POST', '/pages/{uuid}/publish', 'Pages', 'publish', Permission::PAGES_PUBLISH, $uuid],
+                        ['POST', '/pages/{uuid}/unpublish', 'Pages', 'unpublish', Permission::PAGES_PUBLISH, $uuid],
+                        ['POST', '/pages/{uuid}/archive', 'Pages', 'archive', Permission::PAGES_MANAGE, $uuid],
+                        ['POST', '/pages/{uuid}/restore', 'Pages', 'restore', Permission::PAGES_MANAGE, $uuid],
+                        ['GET', '/pages/{uuid}/versions', 'Pages', 'versions', Permission::PAGES_VIEW, $uuid],
+                        ['POST', '/pages/{uuid}/versions/{version}/load', 'Pages', 'loadVersion', Permission::PAGES_MANAGE, $uuid + $version],
+                        ['POST', '/pages/{uuid}/versions/{version}/rollback', 'Pages', 'rollback', Permission::PAGES_PUBLISH, $uuid + $version],
+                        ['POST', '/pages/{uuid}/versions/{version}/cancel', 'Pages', 'cancelSchedule', Permission::PAGES_PUBLISH, $uuid + $version],
+                        ['GET', '/widgets', 'Widgets', 'index', Permission::PAGES_VIEW, []],
+                        ['GET', '/menus', 'Menus', 'index', Permission::PAGES_VIEW, []],
+                        ['PUT', '/menus/{location}', 'Menus', 'edit', Permission::PAGES_MANAGE, $location],
+                        ['DELETE', '/menus/{location}', 'Menus', 'delete', Permission::PAGES_MANAGE, $location],
+                        ['GET', '/redirects', 'Redirects', 'index', Permission::PAGES_VIEW, []],
+                        ['POST', '/redirects', 'Redirects', 'add', Permission::PAGES_MANAGE, []],
+                        ['PATCH', '/redirects/{id}', 'Redirects', 'edit', Permission::PAGES_MANAGE, $id],
+                        ['DELETE', '/redirects/{id}', 'Redirects', 'delete', Permission::PAGES_MANAGE, $id],
+                        ['GET', '/media', 'Media', 'index', Permission::MEDIA_VIEW, []],
+                        ['POST', '/media', 'Media', 'add', Permission::MEDIA_MANAGE, []],
+                        ['GET', '/media/{id}', 'Media', 'view', Permission::MEDIA_VIEW, $id],
+                        ['PATCH', '/media/{id}', 'Media', 'edit', Permission::MEDIA_MANAGE, $id],
+                        ['DELETE', '/media/{id}', 'Media', 'delete', Permission::MEDIA_MANAGE, $id],
+                        ['GET', '/forms/messages', 'Forms', 'messages', Permission::FORMS_VIEW, []],
+                        ['GET', '/forms/messages/{uuid}', 'Forms', 'message', Permission::FORMS_VIEW, $uuid],
+                        ['PATCH', '/forms/messages/{uuid}', 'Forms', 'editMessage', Permission::FORMS_MANAGE, $uuid],
+                        ['DELETE', '/forms/messages/{uuid}', 'Forms', 'deleteMessage', Permission::FORMS_MANAGE, $uuid],
+                        ['GET', '/forms/subscribers', 'Forms', 'subscribers', Permission::FORMS_VIEW, []],
+                        ['GET', '/forms/subscribers/export', 'Forms', 'export', Permission::FORMS_MANAGE, []],
+                        ['PATCH', '/forms/subscribers/{uuid}', 'Forms', 'editSubscriber', Permission::FORMS_MANAGE, $uuid],
+                        ['DELETE', '/forms/subscribers/{uuid}', 'Forms', 'deleteSubscriber', Permission::FORMS_MANAGE, $uuid],
+                    ] as [$method, $path, $controller, $action, $permission, $patterns]
+                ) {
+                    $pass = array_keys($patterns);
+                    $admin->connect(
+                        $path,
+                        ['controller' => $controller, 'action' => $action, '_method' => $method, '_permission' => $permission],
+                        $patterns + ($pass === [] ? [] : ['pass' => $pass]),
+                    );
+                }
                 $admin->connect(
                     '/audit-events',
                     ['controller' => 'AuditEvents', 'action' => 'index', '_permission' => Permission::AUDIT_VIEW],
@@ -392,8 +455,21 @@ return function (RouteBuilder $routes): void {
         );
         // Phase 05 Addendum A: "Our stores" locator page (404 when no location is in the locator).
         $builder->connect('/stores', ['prefix' => 'Storefront', 'controller' => 'Locations', 'action' => 'index'], ['_name' => 'storefront.stores']);
-        // Last: every other path on a store host gets the layout's 404 page (unknown /api
-        // paths still get the JSON 404). Not a fallbacks() route: it always renders 404.
+        // Phase 06: CMS pages, staff page previews, storefront forms.
+        $builder->connect(
+            '/pages/{slug}',
+            ['prefix' => 'Storefront', 'controller' => 'Pages', 'action' => 'view'],
+            ['pass' => ['slug'], 'slug' => '[a-z0-9-]{1,120}', '_name' => 'storefront.page'],
+        );
+        $builder->connect(
+            '/__pages/preview/{uuid}',
+            ['prefix' => 'Storefront', 'controller' => 'PagePreview', 'action' => 'view'],
+            ['pass' => ['uuid'], 'uuid' => '[0-9a-f-]{36}'],
+        );
+        $builder->connect('/forms/contact', ['prefix' => 'Storefront', 'controller' => 'Forms', 'action' => 'contact', '_method' => 'POST']);
+        $builder->connect('/forms/newsletter', ['prefix' => 'Storefront', 'controller' => 'Forms', 'action' => 'newsletter', '_method' => 'POST']);
+        // Last: every other path on a store host gets a redirect (Phase 06) or the layout's 404
+        // page (unknown /api paths still get the JSON 404). Not a fallbacks() route.
         $builder->connect('/*', ['prefix' => 'Storefront', 'controller' => 'Home', 'action' => 'notFound']);
     });
 };

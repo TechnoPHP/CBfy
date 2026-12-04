@@ -147,8 +147,8 @@ class SettingsApiTest extends AuthTestCase
         $this->call(self::A, 'get', '/api/v1/admin/dashboard', [], ['STAFFSESSID' => $this->owner]);
         $this->assertResponseCode(200);
         $data = $this->json()['data'];
-        $this->assertSame(['profile', 'address', 'email', 'design', 'role', 'staff'], array_column($data['checklist'], 'key'));
-        $this->assertSame([false, false, false, false, false, false], array_column($data['checklist'], 'done'));
+        $this->assertSame(['profile', 'address', 'email', 'design', 'home_page', 'menu', 'role', 'staff'], array_column($data['checklist'], 'key'));
+        $this->assertSame([false, false, false, false, false, false, false, false], array_column($data['checklist'], 'done'));
         $this->assertSame(['open', 'INR'], [$data['store']['storefront_status'], $data['store']['currency']]);
 
         $this->call(self::A, 'patch', '/api/v1/admin/settings', ['general' => ['business_name' => 'Alpha', 'contact_email' => 'a@alpha.test']], ['STAFFSESSID' => $this->owner]);

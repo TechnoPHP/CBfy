@@ -1,0 +1,39 @@
+{
+  "type": "reviews",
+  "name": "Product reviews",
+  "category": "products",
+  "icon": "star-half",
+  "description": "Recent product reviews from your customers.",
+  "requires": "reviews",
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "Customer reviews"
+    },
+    "count": {
+      "type": "integer",
+      "label": "How many",
+      "min": 3,
+      "max": 12,
+      "default": 6
+    },
+    "min_rating": {
+      "type": "integer",
+      "label": "Lowest star rating to show",
+      "min": 1,
+      "max": 5,
+      "default": 4
+    },
+    "display": {
+      "type": "select",
+      "label": "Show as",
+      "options": {
+        "grid": "Grid",
+        "scroll": "Scrolling row"
+      },
+      "default": "grid"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "type": "promo_banner",
+  "name": "Promo banner",
+  "category": "marketing",
+  "icon": "megaphone",
+  "description": "A short highlighted message with an optional link.",
+  "requires": null,
+  "fields": {
+    "text": {
+      "type": "text",
+      "label": "Message",
+      "max": 160,
+      "default": "Free delivery on orders over ₹999",
+      "required": true
+    },
+    "link_label": {
+      "type": "text",
+      "label": "Link label",
+      "max": 40,
+      "default": "Shop now"
+    },
+    "link": {
+      "type": "link",
+      "label": "Link",
+      "default": {
+        "kind": "none"
+      }
+    },
+    "background": {
+      "type": "theme_color",
+      "label": "Background",
+      "allow": [
+        "primary",
+        "secondary",
+        "accent",
+        "surface"
+      ],
+      "default": "accent"
+    },
+    "align": {
+      "type": "select",
+      "label": "Alignment",
+      "options": {
+        "start": "Left",
+        "center": "Centre"
+      },
+      "default": "center"
+    }
+  }
+}

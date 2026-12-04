@@ -23,9 +23,11 @@ class TenantAuthSchemaTest extends TestCase
     protected array $fixtures = ['app.Tenants', 'app.TenantDomains'];
 
     private const TABLES = [
-        'audit_events', 'business_addresses', 'customer_auth_tokens', 'customer_sessions', 'customers',
-        'design_drafts', 'design_publications', 'integration_configurations', 'role_permissions', 'roles',
-        'site_settings', 'staff_auth_tokens', 'staff_sessions', 'staff_users', 'store_themes', 'storefront_assets',
+        'audit_events', 'business_addresses', 'contact_messages', 'customer_auth_tokens', 'customer_sessions',
+        'customers', 'design_drafts', 'design_publications', 'integration_configurations', 'media_usages',
+        'menu_items', 'menus', 'newsletter_subscribers', 'page_versions', 'pages', 'redirects', 'role_permissions',
+        'roles', 'site_settings', 'staff_auth_tokens', 'staff_sessions', 'staff_users', 'store_themes',
+        'storefront_assets',
     ];
 
     protected function tearDown(): void

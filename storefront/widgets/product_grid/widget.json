@@ -1,0 +1,49 @@
+{
+  "type": "product_grid",
+  "name": "Product grid",
+  "category": "products",
+  "icon": "grid-3x3-gap",
+  "description": "Products in a grid: featured, newest, best-selling or from a category.",
+  "requires": "products",
+  "fields": {
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "max": 100,
+      "default": "Our products"
+    },
+    "products": {
+      "type": "product_source",
+      "label": "Products",
+      "min": 1,
+      "max": 24,
+      "default": {
+        "source": "featured",
+        "count": 8,
+        "category": null
+      }
+    },
+    "columns": {
+      "type": "select",
+      "label": "Items per row on desktop",
+      "options": {
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5",
+        "6": "6"
+      },
+      "default": "4"
+    },
+    "show_button": {
+      "type": "boolean",
+      "label": "Show an Add to cart button",
+      "default": true
+    },
+    "view_all": {
+      "type": "boolean",
+      "label": "Show a \"View all\" link",
+      "default": true
+    }
+  }
+}

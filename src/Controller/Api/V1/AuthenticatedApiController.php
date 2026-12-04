@@ -105,15 +105,16 @@ abstract class AuthenticatedApiController extends ApiController
      * @param int $total Total.
      * @param int $page Page.
      * @param int $perPage Per page.
+     * @param array<string, mixed> $meta Extra meta (e.g. storage_ready, unread).
      * @return \Cake\Http\Response
      */
-    protected function respondPage(array $items, int $total, int $page, int $perPage): Response
+    protected function respondPage(array $items, int $total, int $page, int $perPage, array $meta = []): Response
     {
         return $this->respond($items, 200, ['pagination' => [
             'page' => $page,
             'per_page' => $perPage,
             'total' => $total,
             'total_pages' => (int)ceil($total / $perPage),
-        ]]);
+        ]] + $meta);
     }
 }
