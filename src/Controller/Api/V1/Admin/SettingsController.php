@@ -40,7 +40,7 @@ class SettingsController extends AuthenticatedApiController
     }
 
     /**
-     * GET /settings/history?page=&per_page=: settings, address and integration changes.
+     * GET /settings/history?page=&per_page=: settings, address, integration and design changes.
      *
      * @return \Cake\Http\Response
      */
@@ -53,6 +53,7 @@ class SettingsController extends AuthenticatedApiController
                 ['action LIKE' => 'settings.%'],
                 ['action LIKE' => 'address.%'],
                 ['action LIKE' => 'integration.%'],
+                ['action LIKE' => 'design.%'],
             ]])
             ->orderBy(['occurred_at' => 'DESC', 'id' => 'DESC'])
             ->disableHydration();

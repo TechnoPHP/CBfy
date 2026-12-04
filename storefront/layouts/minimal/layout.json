@@ -1,0 +1,77 @@
+{
+    "code": "minimal",
+    "name": "Minimal",
+    "version": "1.0.0",
+    "description": "A calm, spacious layout: centred logo, quiet navigation, a split hero with text beside an image area and a single-row footer.",
+    "features": [
+        "Centred logo with the menu underneath",
+        "Split hero: text beside a large image area",
+        "Generous white space",
+        "Up to 4 products per row on desktop",
+        "Single-row footer"
+    ],
+    "themes": {
+        "allow": "all"
+    },
+    "settings": {
+        "brand": {
+            "label": "Logo and icon",
+            "fields": {
+                "logo": {"type": "asset", "kind": "logo", "label": "Logo", "default": null},
+                "logo_width": {"type": "integer", "label": "Logo width (px)", "min": 60, "max": 280, "default": 120},
+                "favicon": {"type": "asset", "kind": "favicon", "label": "Browser tab icon (favicon)", "default": null}
+            }
+        },
+        "header": {
+            "label": "Header",
+            "fields": {
+                "sticky": {"type": "boolean", "label": "Keep the header visible while scrolling", "default": false},
+                "announcement_enabled": {"type": "boolean", "label": "Show an announcement bar", "default": false},
+                "announcement_text": {"type": "text", "label": "Announcement text", "max": 120, "default": "New season collection now available"},
+                "announcement_link": {"type": "url", "label": "Announcement link (optional)", "default": ""}
+            }
+        },
+        "navigation": {
+            "label": "Navigation",
+            "fields": {
+                "style": {"type": "select", "label": "Menu style", "options": {"plain": "Plain links", "underline": "Underlined links", "uppercase": "Small capitals"}, "default": "uppercase"}
+            }
+        },
+        "hero": {
+            "label": "Home page hero",
+            "fields": {
+                "enabled": {"type": "boolean", "label": "Show the hero", "default": true},
+                "heading": {"type": "text", "label": "Heading", "max": 80, "default": "Made to last"},
+                "text": {"type": "text", "label": "Text", "max": 240, "multiline": true, "default": "Thoughtfully designed essentials for everyday living."},
+                "button_label": {"type": "text", "label": "Button label", "max": 30, "default": "Explore"},
+                "button_link": {"type": "url", "label": "Button link", "default": "/"},
+                "image_side": {"type": "select", "label": "Image area position", "options": {"end": "Right", "start": "Left"}, "default": "end"}
+            }
+        },
+        "layout": {
+            "label": "Page layout",
+            "fields": {
+                "page_width": {"type": "select", "label": "Page width", "options": {"narrow": "Narrow", "standard": "Standard", "wide": "Wide"}, "default": "standard"},
+                "spacing": {"type": "select", "label": "Spacing", "options": {"comfortable": "Comfortable", "airy": "Airy", "spacious": "Very spacious"}, "default": "airy"},
+                "corners": {"type": "select", "label": "Corners", "options": {"square": "Square", "soft": "Slightly rounded"}, "default": "square"}
+            }
+        },
+        "responsive": {
+            "label": "Phones and tablets",
+            "fields": {
+                "mobile_menu": {"type": "select", "label": "Menu on phones", "options": {"drawer": "Slide-in panel", "dropdown": "Drop-down list"}, "default": "dropdown"},
+                "products_phone": {"type": "integer", "label": "Products per row on phones", "min": 1, "max": 2, "default": 1},
+                "products_tablet": {"type": "integer", "label": "Products per row on tablets", "min": 2, "max": 3, "default": 2},
+                "products_desktop": {"type": "integer", "label": "Products per row on desktops", "min": 2, "max": 4, "default": 3}
+            }
+        },
+        "footer": {
+            "label": "Footer",
+            "fields": {
+                "text": {"type": "text", "label": "Short footer text", "max": 160, "default": ""},
+                "show_address": {"type": "boolean", "label": "Show your footer locations (Settings → Locations)", "default": false},
+                "social_links": {"type": "social_links", "label": "Social media links", "default": {}}
+            }
+        }
+    }
+}

@@ -1,0 +1,30 @@
+{
+    "code": "meadow",
+    "name": "Meadow",
+    "description": "Fresh greens with a golden accent. Suits organic, garden, health and outdoor stores.",
+    "tokens": {
+        "primary": "#1f7a4d",
+        "on_primary": "#ffffff",
+        "secondary": "#0e3b2a",
+        "on_secondary": "#e6f2ea",
+        "accent": "#9a6b00",
+        "background": "#ffffff",
+        "surface": "#f1f7f3",
+        "text": "#14281d",
+        "muted_text": "#4a6355",
+        "border": "#d4e5da",
+        "link": "#1a6a43",
+        "header_bg": "#f1f7f3",
+        "header_text": "#14281d",
+        "footer_bg": "#0e3b2a",
+        "footer_text": "#e6f2ea",
+        "announcement_bg": "#f2c14e",
+        "announcement_text": "#14281d",
+        "success": "#1f7a4d",
+        "danger": "#b42318",
+        "heading_font": "transitional",
+        "body_font": "system",
+        "base_size": 16,
+        "heading_weight": "700"
+    }
+}

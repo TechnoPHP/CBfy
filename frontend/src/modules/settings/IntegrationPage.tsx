@@ -116,6 +116,20 @@ export function IntegrationPage() {
         <span className={`badge ${STATUS_LABEL[integration.status].badge}`}>{STATUS_LABEL[integration.status].text}</span>
       </div>
       <p className="text-body-secondary">{integration.description}</p>
+      {code === 'storage' ? (
+        <details className="small mb-3">
+          <summary>Recommended AWS permissions</summary>
+          <p className="mt-2 mb-1">
+            Create an IAM user for this store with only these permissions, and enter its keys below. The keys are stored
+            encrypted and never shown again.
+          </p>
+          <pre className="bg-body-tertiary p-2 rounded small mb-0">
+            {`{"Effect": "Allow",
+ "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+ "Resource": "arn:aws:s3:::${String(settings.bucket || '<bucket>')}/${String(settings.folder ? `${String(settings.folder)}/` : '')}*"}`}
+          </pre>
+        </details>
+      ) : null}
 
       {notice !== null ? (
         <div className={`alert alert-${notice.kind}`} role={notice.kind === 'danger' ? 'alert' : 'status'}>
@@ -205,6 +219,15 @@ export function IntegrationPage() {
             />
           )
         })}
+
+        {code === 'storage' &&
+        integration.settings.bucket !== '' &&
+        (settings.bucket !== integration.settings.bucket || settings.folder !== integration.settings.folder) ? (
+          <div className="alert alert-warning small" role="status">
+            Images already uploaded stay in the current bucket and folder. After changing them, upload your logo, favicon and
+            other images again.
+          </div>
+        ) : null}
 
         {Object.entries(integration.secrets).map(([name, secret]) => (
           <TextField

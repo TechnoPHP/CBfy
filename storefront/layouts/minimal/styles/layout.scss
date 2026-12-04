@@ -1,0 +1,71 @@
+// Minimal layout (Phase 05): centred logo, quiet navigation, split hero, single-row footer.
+// Colors come only from the theme tokens (--sf-*), see storefront/shared/styles/_base.scss.
+
+@use '../../../shared/styles/base';
+
+.sf-minimal {
+  .sf-header {
+    border-bottom: 0;
+  }
+
+  .sf-header-main {
+    padding-block: 1.75rem 0.75rem;
+    text-align: center;
+  }
+
+  .sf-nav .nav-link {
+    color: var(--sf-header-text);
+    padding: 0.5rem 1rem;
+  }
+
+  .sf-nav-uppercase .sf-nav .nav-link {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.8125rem;
+  }
+
+  .sf-nav-underline .sf-nav .nav-link.active {
+    text-decoration: underline;
+    text-underline-offset: 0.4em;
+  }
+
+  .sf-hero {
+    padding-block: var(--sf-section-gap);
+
+    h1 {
+      font-size: clamp(2.25rem, 6vw, 4rem);
+      line-height: 1.05;
+    }
+
+    p {
+      color: var(--sf-muted-text);
+      font-size: 1.125rem;
+    }
+  }
+
+  .sf-hero-image {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--sf-radius);
+    background:
+      radial-gradient(circle at 30% 30%, rgba(var(--sf-accent-rgb), 0.35), transparent 60%),
+      linear-gradient(160deg, rgba(var(--sf-primary-rgb), 0.25), rgba(var(--sf-secondary-rgb), 0.15)),
+      var(--sf-surface);
+  }
+
+  .sf-card {
+    border: 0;
+    background: transparent;
+  }
+
+  .sf-card-image {
+    border-radius: var(--sf-radius);
+  }
+
+  .sf-card-body {
+    padding-inline: 0;
+  }
+
+  .sf-footer {
+    padding-block: 1.75rem;
+  }
+}

@@ -26,10 +26,16 @@ export interface SettingsPayload {
   }
 }
 
+export interface OpeningHours {
+  days: Record<'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun', { open: string; close: string } | null>
+  note: string
+}
+
+/** A store location (Phase 04 address, extended in Phase 05 Addendum A). */
 export interface Address {
   id: number
   label: string
-  type: 'registered' | 'warehouse' | 'pickup' | 'other'
+  type: 'registered' | 'store' | 'warehouse' | 'pickup' | 'other'
   line1: string
   line2: string | null
   city: string
@@ -37,7 +43,15 @@ export interface Address {
   postal_code: string | null
   country_code: string
   phone: string | null
+  email: string | null
+  latitude: number | null
+  longitude: number | null
+  opening_hours: OpeningHours | null
   is_primary: boolean
+  show_in_footer: boolean
+  show_in_locator: boolean
+  pickup_available: boolean
+  is_active: boolean
 }
 
 export interface HistoryEvent {
@@ -87,11 +101,11 @@ export async function listAddresses(): Promise<Address[]> {
   return (await apiGet<Address[]>('/admin/settings/addresses')).data
 }
 
-export async function createAddress(input: Partial<Address>): Promise<Address> {
+export async function createAddress(input: Record<string, unknown>): Promise<Address> {
   return (await apiPost<Address>('/admin/settings/addresses', input)).data
 }
 
-export async function updateAddress(id: number, input: Partial<Address>): Promise<Address> {
+export async function updateAddress(id: number, input: Record<string, unknown>): Promise<Address> {
   return (await apiPatch<Address>(`/admin/settings/addresses/${id}`, input)).data
 }
 

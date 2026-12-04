@@ -4,19 +4,17 @@ declare(strict_types=1);
 namespace App\Storage;
 
 use Aws\S3\S3Client;
-use Cake\Core\Configure;
 use InvalidArgumentException;
+use SensitiveParameter;
 
 /**
- * Server-side media storage for ONE store (Phase 04, decisions P4-D2/P4-D3).
+ * Media storage for ONE store in the store's OWN S3 bucket (Phase 05 Addendum A, decision P5-D8;
+ * replaces the Phase 04 platform bucket, P4-D2).
  *
- * - One platform bucket (server configuration `Storage.s3`); every key is
- *   "<store uuid>/<relative path>". The uuid comes from the trusted tenant context, never from a
- *   request, and relative paths are validated (no "..", no absolute or backslash paths, no
- *   control characters), so a store can never read or write outside its own folder.
- * - AWS credentials are the server's (IAM role or AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY);
- *   store settings never hold AWS secrets.
- * - Phase 04 uses it for the connection test; product images (Phase 07) build on it.
+ * - Bucket, region, folder, CDN and the AWS keys are the store's media-storage integration
+ *   settings (keys encrypted, write-only). TenantStorageFactory builds this class from them.
+ * - Every key is "<folder>/<relative path>". Relative paths are validated (no "..", no absolute or
+ *   backslash paths, no control characters), so nothing is written outside the folder.
  */
 class TenantStorage
 {
@@ -24,62 +22,69 @@ class TenantStorage
 
     /**
      * @param \Aws\S3\S3Client $client S3 client.
-     * @param string $bucket Platform bucket.
-     * @param string $tenantUuid Store uuid (trusted).
+     * @param string $bucket Bucket.
+     * @param string $folder Folder inside the bucket ('' = bucket root), e.g. the store uuid.
      * @param string|null $cdnUrl Public CDN base URL, if any.
      */
     public function __construct(
         private readonly S3Client $client,
         private readonly string $bucket,
-        private readonly string $tenantUuid,
+        private readonly string $folder,
         private readonly ?string $cdnUrl = null,
     ) {
-        if (!preg_match('/^[A-Za-z0-9-]{1,50}$/', $tenantUuid)) {
-            throw new InvalidArgumentException('Invalid store uuid for storage.');
+        if ($folder !== '' && !self::validFolder($folder)) {
+            throw new InvalidArgumentException('Invalid storage folder.');
         }
     }
 
     /**
-     * @return array{bucket: string|null, region: string, cdn_url: string|null}
+     * Storage from the store's media-storage settings and decrypted keys.
+     *
+     * @param array<string, mixed> $settings Validated settings (bucket, region, folder, cdn_url).
+     * @param array<string, string> $secrets access_key_id, secret_access_key.
+     * @return self
      */
-    public static function platformConfig(): array
+    public static function fromSettings(array $settings, #[SensitiveParameter] array $secrets): self
     {
-        $bucket = Configure::read('Storage.s3.bucket');
-        $cdn = Configure::read('Storage.s3.cdnUrl');
+        $client = new S3Client([
+            'region' => (string)$settings['region'],
+            'version' => '2006-03-01',
+            'credentials' => [
+                'key' => (string)($secrets['access_key_id'] ?? ''),
+                'secret' => (string)($secrets['secret_access_key'] ?? ''),
+            ],
+        ]);
+        $cdn = is_string($settings['cdn_url'] ?? null) && $settings['cdn_url'] !== ''
+            ? rtrim($settings['cdn_url'], '/')
+            : null;
 
-        return [
-            'bucket' => is_string($bucket) && $bucket !== '' ? $bucket : null,
-            'region' => (string)Configure::read('Storage.s3.region', 'us-east-1'),
-            'cdn_url' => is_string($cdn) && $cdn !== '' ? rtrim($cdn, '/') : null,
-        ];
+        return new self($client, (string)$settings['bucket'], trim((string)($settings['folder'] ?? ''), '/'), $cdn);
     }
 
     /**
-     * @param string $tenantUuid Store uuid (from TenantContextHolder).
-     * @return self|null Null when no platform bucket is configured.
+     * @param string $folder Folder ("a/b", no leading/trailing slash).
+     * @return bool
      */
-    public static function forTenant(string $tenantUuid): ?self
+    public static function validFolder(string $folder): bool
     {
-        $config = self::platformConfig();
-        if ($config['bucket'] === null) {
-            return null;
+        if (strlen($folder) > 200) {
+            return false;
         }
-        $options = ['region' => $config['region'], 'version' => '2006-03-01'];
-        $key = Configure::read('Storage.s3.key');
-        $secret = Configure::read('Storage.s3.secret');
-        if (is_string($key) && $key !== '' && is_string($secret) && $secret !== '') {
-            $options['credentials'] = ['key' => $key, 'secret' => $secret];
+        foreach (explode('/', $folder) as $segment) {
+            if (!preg_match(self::SEGMENT, $segment) || $segment === '..' || $segment === '.') {
+                return false;
+            }
         }
 
-        return new self(new S3Client($options), $config['bucket'], $tenantUuid, $config['cdn_url']);
+        return true;
     }
 
     /**
-     * @return string The store's folder, e.g. "0f3c…/".
+     * @return string The folder with a trailing slash, e.g. "0f3c…/" ('' for the bucket root).
      */
     public function prefix(): string
     {
-        return $this->tenantUuid . '/';
+        return $this->folder === '' ? '' : $this->folder . '/';
     }
 
     /**

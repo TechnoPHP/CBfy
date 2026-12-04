@@ -21,6 +21,9 @@ export const PERMISSIONS = {
   SETTINGS_MANAGE: 'settings.manage',
   INTEGRATIONS_VIEW: 'integrations.view',
   INTEGRATIONS_MANAGE: 'integrations.manage',
+  DESIGN_VIEW: 'design.view',
+  DESIGN_MANAGE: 'design.manage',
+  DESIGN_PUBLISH: 'design.publish',
 } as const
 
 const BASE = '/admin/auth'

@@ -43,6 +43,10 @@ final class ErrorCode
     /** 403: unsafe request without a valid X-CSRF-Token header matching the csrfToken cookie. */
     public const CSRF_TOKEN_MISMATCH = 'CSRF_TOKEN_MISMATCH';
 
+    // Phase 05 Addendum A.
+    /** 409: an upload needs the store's own media storage (Settings -> Integrations -> Media storage). */
+    public const MEDIA_STORAGE_NOT_CONFIGURED = 'MEDIA_STORAGE_NOT_CONFIGURED';
+
     /**
      * Default code and client-safe message for an HTTP status.
      *

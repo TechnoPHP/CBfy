@@ -106,3 +106,11 @@ erDiagram
 ## Tenant database (Phase 04)
 
 `site_settings`, `business_addresses` and `integration_configurations` are standalone (no foreign keys): settings and integrations are keyed by code; their history is in `audit_events` (`target_type` `settings` / `address` / `integration`, `target_id` = id or integration code).
+
+## Tenant database (Phase 05)
+
+- `store_themes`, `design_drafts`, `design_publications` and `storefront_assets` are standalone (no foreign keys).
+- Layouts and platform themes are code (files), referenced by code.
+- Store themes are referenced by uuid (`theme_source = store`).
+- Images are referenced by id inside the JSON `layout_settings`. The asset service refuses to delete an image that a draft or publication references.
+- Publications keep a snapshot of the colors, so they never depend on a theme still existing.

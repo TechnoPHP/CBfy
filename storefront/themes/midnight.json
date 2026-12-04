@@ -1,0 +1,30 @@
+{
+    "code": "midnight",
+    "name": "Midnight",
+    "description": "Dark navy pages with sky-blue highlights. Suits electronics, gaming and night-time brands.",
+    "tokens": {
+        "primary": "#38bdf8",
+        "on_primary": "#0b1120",
+        "secondary": "#e2e8f0",
+        "on_secondary": "#0b1120",
+        "accent": "#f472b6",
+        "background": "#0b1120",
+        "surface": "#111c33",
+        "text": "#f1f5f9",
+        "muted_text": "#a3b1c6",
+        "border": "#23314d",
+        "link": "#7dd3fc",
+        "header_bg": "#0b1120",
+        "header_text": "#f1f5f9",
+        "footer_bg": "#050914",
+        "footer_text": "#cbd5e1",
+        "announcement_bg": "#38bdf8",
+        "announcement_text": "#0b1120",
+        "success": "#4ade80",
+        "danger": "#f87171",
+        "heading_font": "geometric",
+        "body_font": "system",
+        "base_size": 16,
+        "heading_weight": "600"
+    }
+}

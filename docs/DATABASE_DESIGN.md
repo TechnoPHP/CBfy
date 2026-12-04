@@ -167,7 +167,7 @@ Design: [STORE_SETTINGS.md](STORE_SETTINGS.md).
 ### `site_settings`
 `id`, `setting_group` VARCHAR(50), `setting_key` VARCHAR(100), `setting_value` JSON NULL, timestamps; **UNIQUE** (`setting_group`, `setting_key`). Non-secret values only; allowed keys defined by `App\Settings\SettingsCatalog`.
 
-### `business_addresses`
+### `business_addresses` (store **locations**; extended in Phase 05 Addendum A)
 `id`, `label`, `type` (`registered|warehouse|pickup|other`), `line1`, `line2`, `city`, `region`, `postal_code`, `country_code` CHAR(2) ISO 3166-1, `phone`, `is_primary` (exactly one while any exist, kept by `AddressService`), timestamps.
 
 ### `integration_configurations`
@@ -181,3 +181,33 @@ Design: [STORE_SETTINGS.md](STORE_SETTINGS.md).
 | `last_tested_at`, `last_test_status` (`ok|failed`), `last_test_message` | safe text only |
 
 Configuration history uses `audit_events` (`settings.updated`, `address.*`, `integration.updated|secret_replaced|secret_removed|tested`).
+
+## 8. Tenant database tables: Implemented, Phase 05
+
+Design: [STOREFRONT_DESIGN.md](STOREFRONT_DESIGN.md) §5.
+
+### `store_themes`
+`id`, `uuid` UNIQUE, `name` VARCHAR(60) UNIQUE, `base_theme_code` (the platform theme it was copied from), `tokens` JSON (validated by `App\Storefront\Design\ThemeTokens`), `created_by` (staff id, no FK), timestamps.
+
+### `design_drafts` (one row per store)
+`id`, `layout_code`, `layout_settings` JSON **keyed by layout code**, `theme_source` (`platform|store`), `theme_ref` (theme code or store theme uuid), `tokens` JSON, `revision` INT (optimistic locking: stale save/publish → 409), `updated_by`, timestamps.
+
+### `design_publications` (append-only version history)
+`id`, `version_no` UNIQUE, `layout_code`, `layout_version`, `layout_settings` JSON (that layout only), `theme_source`, `theme_ref`, `theme_name`, `tokens` JSON (**snapshot**), `source` (`publish|rollback`), `rolled_back_from`, `note`, `published_by`, `published_at`. The live design is the highest `version_no`.
+
+### `storefront_assets`
+`id`, `kind` (`logo|favicon`), `path` UNIQUE (relative to `<store uuid>/`), `content_type`, `bytes`, `width`, `height`, `sha256`, `original_name` (display only), `uploaded_by`, `created`.
+
+Changes are audited in `audit_events` (`design.draft_saved|draft_discarded|published|rolled_back|theme_created|theme_updated|theme_deleted|asset_uploaded|asset_deleted`).
+
+### Addendum A: `business_addresses` columns (migration `20261204110000_AddLocationFieldsToBusinessAddresses`)
+`type` also accepts `store` (shop/branch). New columns:
+- `email`
+- `latitude`, `longitude` DECIMAL(9,6)
+- `opening_hours` JSON (`{days: {mon…sun: {open, close} | null}, note}`)
+- `show_in_footer`, `show_in_locator`, `pickup_available` (all default 0)
+- `is_active` (default 1)
+
+Existing rows got `show_in_footer = is_primary`. Phases 13, 16 and 18 use these locations for pick-up and stock (CR-02).
+
+Media storage settings and keys live in `integration_configurations` (`storage`: settings JSON + `secrets_enc`).

@@ -58,3 +58,31 @@ CI (`.github/workflows/ci.yml`) runs all of the above on every push/PR, with MyS
 - Replace connection testers with fakes through the container: `$this->mockService(SmtpTester::class, fn() => new class (...) extends SmtpTester { ... })` — no real SMTP/AWS in tests. `TenantStorage` is unit-tested with the AWS SDK `MockHandler`.
 - Every secret-handling test asserts the plain value **and** the ciphertext are absent from the response, the audit rows and the captured logs.
 - MySQL JSON columns may re-order keys: compare decoded JSON with `assertEquals`.
+
+## 7. Storefront and design tests (Phase 05)
+
+| Test | Covers |
+|---|---|
+| `tests/TestCase/Storefront/DesignCatalogTest.php` (unit) | Every shipped layout and theme is valid; platform themes pass WCAG AA; token and layout-setting validation (CSS injection, `javascript:` / `//` URLs, unknown fields); re-validation when a manifest changes; new layouts and themes are picked up from files alone; broken manifests are skipped and reported. Fixture layouts are written to `TMP` and removed. |
+| `DesignApiTest` | Draft → publish → history → rollback, per-layout settings, stale revisions (409), custom themes (the draft follows, published snapshots don't), layout theme limits (a test layout via `Configure::write('Storefront.designPaths', [...])`), permissions, isolation, dashboard and history |
+| `StorefrontTest` | Default design; drafts invisible until published; preview only with `design.view`; try-on preview (401/403/404, unsaved colors validated, never writes); every layout × theme renders responsive markup; escaping; CSP / frame / noindex headers; maintenance (503 for visitors, bar for admins, a customer session doesn't count); 404; the platform host has no storefront |
+| `StorefrontAssetsApiTest` | Mocks `TenantStorageFactory` (AWS `MockHandler`) and uploads real PNGs made with GD. Covers disguised files and SVG refused, favicon rules, store media limits, no bucket (503), in-use delete (409), isolation. |
+| `frontend/src/modules/design/DesignScreens.test.tsx` | Layout thumbnails and "Use this layout"; try-on devices and compare; theme mock-ups; customise colors (readability warning, save as my theme); publish confirmation and stale-draft message; history rollback; layout settings errors; read-only mode |
+
+Responsive check in a real browser: headless Chrome's smallest window is 500 px, so the "phone" screenshots are taken at 500 px (below Bootstrap's 576 px `sm` breakpoint), plus 820 and 1280.
+
+### Addendum A tests
+- `IntegrationsApiTest`:
+  - store-configured S3: validation and write-only keys, with no key in any response, audit row, log or plain database column
+  - `storage_ready` follows enabled/disabled
+  - the storage test receives the store's decrypted keys
+  - readable AWS messages
+- `CatalogsTest`: every integration field pattern is a valid regex (two delimiter bugs were caught this way); media storage values validated.
+- `TenantStorageTest`: built from store settings; folder rules.
+- `StorefrontAssetsApiTest`: 409 `MEDIA_STORAGE_NOT_CONFIGURED`; CSP `img-src` uses the store's CDN.
+- `tests/TestCase/Controller/Storefront/LocationsTest.php`:
+  - location fields and validation
+  - footer selection and inactive locations
+  - "Our stores" page (404 when empty, the menu link, hours, pick-up note, directions, the map and `frame-src` only with Google Maps enabled, isolation)
+  - "Open now" in the store time zone
+- Frontend `SettingsScreens.test.tsx`: the media storage screen (write-only keys, bucket-change warning) and the Locations screen (pin link, hours, flags). `DesignScreens.test.tsx`: "Set up media storage first" link.

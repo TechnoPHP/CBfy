@@ -179,8 +179,8 @@ Design: [STORE_SETTINGS.md](STORE_SETTINGS.md). Store host, `/api/v1/admin`, sta
 | GET | `/settings` | `settings.view` | `{values: {general, regional, storefront}, fields: {...}, options: {locales, timezones, currencies, countries, storefront_statuses}}` |
 | PATCH | `/settings` | `settings.manage` | `{general?: {...}, regional?: {...}, storefront?: {...}}` → same as GET · 422 with field keys `group.key` (unknown keys refused) |
 | GET | `/settings/history?page=&per_page=` | `settings.view` | settings / address / integration audit events, newest first, `meta.pagination` |
-| GET / POST | `/settings/addresses` | view / manage | list · 201 `{id, label, type, line1, line2, city, region, postal_code, country_code, phone, is_primary}` |
-| PATCH / DELETE | `/settings/addresses/{id}` | `settings.manage` | 200 · 422 (e.g. un-setting the primary) · 404 |
+| GET / POST | `/settings/addresses` | view / manage | **Locations** (Addendum A). List · 201 `{id, label, type: registered\|store\|warehouse\|pickup\|other, line1, line2, city, region, postal_code, country_code, phone, email, latitude, longitude, opening_hours: {days: {mon: {open, close}\|null, …}, note}\|null, is_primary, show_in_footer, show_in_locator, pickup_available, is_active}` |
+| PATCH / DELETE | `/settings/addresses/{id}` | `settings.manage` | 200 · 422 (e.g. un-setting the primary, an inactive primary, invalid hours or coordinates; keys `opening_hours.<day>`) · 404 |
 | GET | `/integrations` | `integrations.view` | every integration (as below) + `meta.upcoming` |
 | GET | `/integrations/{code}` | `integrations.view` | `{code, label, description, testable, enabled, status, environment, settings, fields, secrets: {name: {label, configured}}, read_only, missing, last_test}` — **never secret values** |
 | PUT | `/integrations/{code}` | `integrations.manage` | `{enabled?, settings?, secrets?}` (secrets write-only; empty = keep) · 422 (incomplete when enabling, unknown field/credential) · 503 when the server has no `TENANT_SETTINGS_KEY` |
@@ -188,3 +188,28 @@ Design: [STORE_SETTINGS.md](STORE_SETTINGS.md). Store host, `/api/v1/admin`, sta
 | DELETE | `/integrations/{code}/credential` | `integrations.manage` | secrets removed, integration disabled |
 
 `GET /api/v1/tenant` (public) also returns `storefront: {status: "open"|"maintenance", maintenance_message}` (message only in maintenance).
+
+## 12. Endpoints (Phase 05): storefront design
+
+Design: [STOREFRONT_DESIGN.md](STOREFRONT_DESIGN.md). Store host, `/api/v1/admin`, staff session + CSRF.
+
+| Method | Path | `_permission` | Request → response |
+|---|---|---|---|
+| GET | `/design` | `design.view` | `{layouts: [{code, name, version, description, features, themes, settings, theme_codes}], themes, store_themes, fonts, tokens, social_networks, live: {version, layout_code, layout_name, theme, published_at}, draft: {revision, layout_code, theme, has_changes}}` |
+| GET | `/design/draft` | `design.view` | `{revision, layout_code, layout_settings, theme: {source, ref, name, base, customised, exists}, tokens, contrast_warnings, modified, has_changes, problems}` (revision 0 = not saved yet) |
+| PUT | `/design/draft` | `design.manage` | `{revision, layout_code?, layout_settings?, theme?: {source: platform\|store, ref}, tokens?}` → draft · 422 (keys `layout_code`, `theme`, `tokens.<t>`, `layout_settings.<group>.<field>`, `revision`) · 409 `CONFLICT` stale revision |
+| DELETE | `/design/draft` | `design.manage` | reset to the live design → draft |
+| POST | `/design/publish` | `design.publish` | `{revision, note?}` → 201 publication · 409 stale · 422 (draft problems) |
+| GET | `/design/history?page=&per_page=` | `design.view` | publications newest first (`version, layout_code, layout_name, layout_available, theme, tokens, source, rolled_back_from, note, published_by, published_by_name, published_at, live`), `meta.pagination` |
+| POST | `/design/history/{version}/rollback` | `design.publish` | `{note?}` → 201 new publication · 404 · 422 (layout no longer installed) |
+| GET / POST | `/design/themes` | view / manage | list · `{name, base_theme, tokens?}` → 201 `{source: "store", ref, uuid, name, base_theme, tokens, contrast_warnings}` |
+| PATCH / DELETE | `/design/themes/{uuid}` | `design.manage` | `{name?, tokens?}` (the draft follows if it uses the theme) · DELETE 409 while the draft uses it |
+| GET / POST | `/design/assets` | view / manage | list `{id, kind, url, content_type, bytes, width, height, original_name, in_use}` · multipart `kind` + `file` → 201 · 422 · 503 no bucket |
+| DELETE | `/design/assets/{id}` | `design.manage` | 409 while used by the draft or a publication |
+
+Store host HTML (not JSON): `/` (storefront), `/__design/preview` (staff-only try-on preview): [STOREFRONT.md](STOREFRONT.md).
+
+### Addendum A (Phase 05)
+- `PUT /integrations/storage` takes `settings: {bucket, region, folder, cdn_url, max_upload_mb, allowed_types, delivery}` and `secrets: {access_key_id, secret_access_key}` (write-only). `read_only` is now empty for every integration.
+- `POST /design/assets` answers **409 `MEDIA_STORAGE_NOT_CONFIGURED`** (`details.setup` = `/settings/integrations/storage`) until media storage is enabled and complete. `GET /design/assets` returns `meta.storage_ready`.
+- Storefront HTML: `GET /stores` ("Our stores").

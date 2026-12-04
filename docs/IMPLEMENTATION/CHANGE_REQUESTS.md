@@ -5,6 +5,7 @@ Requirements the user added after the original specification (`docs/claude-spec/
 | ID | Date | Request | Phase | Status |
 |---|---|---|---|---|
 | CR-01 | 2026-12-03 | Percentage markup by product, brand or category | 08 (Pricing engine); prerequisites in 07 (Catalog) | Recorded; to be planned with Phase 08 |
+| CR-02 | 2026-12-04 | Store-owned S3 for all images; store locations configured by the store admin (branches, pick-up, warehouses) | 05 Addendum A (built); later use in 07, 13, 16, 18 | S3 and locations **implemented** in Phase 05 Addendum A; stock per location and click-and-collect recorded in the 13/16/18 briefs |
 
 ## CR-01 — Percentage markup by product, brand or category
 
@@ -33,3 +34,26 @@ Requirements the user added after the original specification (`docs/claude-spec/
 7. **Dates**: can a markup have start and end dates, like other price rules?
 8. **Missing cost price**: what happens to a product with a markup but no cost price (keep its manual price, hide it, or block saving)?
 9. **Bulk changes**: when a brand or category markup changes, are prices recalculated immediately for all products (and is that shown before saving)?
+
+## CR-02 — Store-owned S3 for images; store locations
+
+**User request (2026-12-04, during the Phase 05 review):** "ALL images will take the AWS S3 settings from the Admin site settings parameters including logo. Also the store addresses and locations will be configured in the admin section by the store admin."
+
+**Decided** (PHASE_05_PLANNING_LOG.md, P5-D8 … P5-D10):
+- Each store uses **its own S3** for all images: bucket, region, folder, CDN, and AWS keys encrypted and write-only, configured in Settings → Integrations → Media storage. This supersedes Phase 04's platform bucket (P4-D2).
+- Uploads are **blocked** until media storage is set up.
+- **Locations** replace "business addresses":
+  - types: registered office, shop/branch, warehouse, pick-up point, other
+  - email, map pin, opening hours
+  - which locations show in the storefront footer and on the "Our stores" page
+  - "pickup available" and "active" flags
+
+**Built in Phase 05 Addendum A:** all of the above (see PHASE_05_ADDENDUM_A_PLAN.md).
+
+**Recorded for later phases** (written into the briefs):
+- **Phase 07 (catalog)**: product and variant images use the store's own media storage (`TenantStorageFactory`), under the store's configured folder.
+- **Phase 13 (checkout)**: "Collect in store" at active locations with `pickup_available`.
+- **Phase 16 (inventory)**: stock per location (the locations table is the source of stock locations).
+- **Phase 18 (shipping)**: pick-up points as a delivery method; ship-from warehouse locations.
+
+**Follow-up for the Onboarding app (not scheduled):** Onboarding copies a template store's files into the platform bucket's `<uuid>/` folder. With store-owned buckets, a new store's template images must be uploaded again, or copied once the store's S3 is configured.

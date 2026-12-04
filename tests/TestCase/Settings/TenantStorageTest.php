@@ -96,8 +96,25 @@ class TenantStorageTest extends TestCase
         $this->assertStringContainsString('X-Amz-Signature=', $signed);
     }
 
-    public function testNotConfiguredWithoutABucket(): void
+    public function testBuiltFromTheStoresOwnSettings(): void
     {
-        $this->assertNull(TenantStorage::forTenant(self::UUID));
+        $storage = TenantStorage::fromSettings(
+            ['bucket' => 'store-bucket', 'region' => 'ap-south-1', 'folder' => 'shop/media/', 'cdn_url' => ''],
+            ['access_key_id' => 'AKIAEXAMPLE', 'secret_access_key' => 'secret'],
+        );
+        $this->assertSame('shop/media/', $storage->prefix());
+        $this->assertStringContainsString('store-bucket', $storage->url('a.png'));
+        $this->assertStringContainsString('shop/media/a.png', $storage->url('a.png'));
+
+        $root = TenantStorage::fromSettings(
+            ['bucket' => 'b', 'region' => 'us-east-1', 'folder' => '', 'cdn_url' => 'https://cdn.example.com/'],
+            ['access_key_id' => 'k', 'secret_access_key' => 's'],
+        );
+        $this->assertSame('', $root->prefix());
+        $this->assertSame('https://cdn.example.com/a.png', $root->url('a.png'));
+
+        $this->assertFalse(TenantStorage::validFolder('../x'));
+        $this->assertFalse(TenantStorage::validFolder('a//b'));
+        $this->assertTrue(TenantStorage::validFolder('a/b-c_1'));
     }
 }

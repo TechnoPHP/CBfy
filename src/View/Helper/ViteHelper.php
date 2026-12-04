@@ -60,6 +60,52 @@ class ViteHelper extends Helper
     }
 
     /**
+     * Stylesheet tags for a CSS-only entry (Phase 05 storefront layouts), e.g.
+     * '../storefront/layouts/classic/styles/layout.scss'.
+     *
+     * @param string $entry Entry key as it appears in the Vite manifest.
+     * @return string HTML.
+     */
+    public function styles(string $entry): string
+    {
+        $devServer = $this->devServerUrl();
+        if ($devServer !== null) {
+            $absolute = str_replace(DS, '/', (string)realpath(ROOT . DS . 'frontend' . DS . $entry));
+
+            return sprintf(
+                '<script type="module" src="%s/@fs/%s"></script>',
+                h($devServer),
+                h(ltrim($absolute, '/')),
+            ) . "\n";
+        }
+        $chunk = $this->manifest()[$entry] ?? null;
+        if (!is_array($chunk) || !isset($chunk['file']) || !is_string($chunk['file'])) {
+            throw new RuntimeException(sprintf('Vite entry "%s" not found in manifest. Run `npm run build`.', $entry));
+        }
+        $base = (string)$this->getConfig('baseUrl');
+        $files = array_merge(
+            str_ends_with($chunk['file'], '.css') ? [$chunk['file']] : [],
+            array_map('strval', (array)($chunk['css'] ?? [])),
+        );
+        $html = '';
+        foreach ($files as $css) {
+            $html .= sprintf('<link rel="stylesheet" href="%s">', h($base . $css)) . "\n";
+        }
+
+        return $html;
+    }
+
+    /**
+     * Whether the Vite dev server is in use (its origin must then be allowed by the CSP).
+     *
+     * @return string|null
+     */
+    public function devServer(): ?string
+    {
+        return $this->devServerUrl();
+    }
+
+    /**
      * Dev server URL, only honoured in debug mode.
      *
      * @return string|null

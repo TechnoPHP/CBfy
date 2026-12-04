@@ -10,7 +10,7 @@ Everything here is **per store** and lives in that store's own database. These a
 |---|---|---|
 | Dashboard: store summary + setup checklist | `/admin` | every signed-in admin (the checklist shows only items the admin may act on) |
 | General: business/legal name, contact and support email/phone, website | Settings → General | `settings.view` / `settings.manage` |
-| Business addresses (one primary) | Settings → Addresses | same |
+| Locations: offices, shops/branches, warehouses, pick-up points (one primary), with map pin, opening hours, footer / "Our stores" / pick-up / active flags (Phase 05 Addendum A) | Settings → Locations | same |
 | Regional: locale, time zone, default currency | Settings → Regional | same |
 | Storefront: open / maintenance + message | Settings → Storefront | same |
 | History of all settings / address / integration changes | Settings → History | `settings.view` |
@@ -46,7 +46,7 @@ Defaults for a new store are `en_IN`, `Asia/Kolkata` and `INR`, with the storefr
 
 | Code | Store sets | Read-only / secret | Test |
 |---|---|---|---|
-| `storage` | largest upload (1–50 MB, default 10), allowed types (jpg, png, webp, gif; **no SVG**), delivery (public URL / signed links) | **Read-only, from the server**: bucket, region, store folder `<store uuid>/`, CDN URL | write, read and delete a test file in the store's folder |
+| `storage` | **the store's own S3** (Phase 05 Addendum A, P5-D8): bucket, region, folder (default: the store uuid; empty = bucket root), CDN URL (optional), largest upload (1–50 MB, default 10), allowed types (jpg, png, webp, gif; **no SVG**), delivery (public URL / signed links) | **secrets**: AWS access key ID, AWS secret access key | write, read and delete a test file in the configured folder, with the store's keys; readable AWS messages (access denied, no such bucket, wrong region, …) |
 | `smtp` | host, port, encryption (STARTTLS / TLS / none), username, from name, from email, reply-to | **secret**: password | connect, TLS, sign in; optionally send a test email |
 | `google_maps` | browser API key (public), storefront map, address suggestions | not secret: must be restricted by HTTP referrer and API in Google Cloud | none (format checked on save) |
 | `google_analytics` | GA4 Measurement ID, optional Tag Manager ID, "load only after consent" (default **on**) | not secret: public IDs; never a Google password | none (format checked on save) |
@@ -76,17 +76,30 @@ Defaults for a new store are `en_IN`, `Asia/Kolkata` and `INR`, with the storefr
 - **Production**: a GCP Secret Manager `SecretStore` can replace the default later without changing callers.
 - **Losing `TENANT_SETTINGS_KEY`** makes stored secrets unreadable: keep it in the secrets manager with backups. Stores would then have to enter their passwords again.
 
-## 5. Media storage (decisions P4-D2, P4-D3)
+## 5. Media storage: the store's own S3 (Phase 05 Addendum A, decisions P5-D8 / P5-D9)
 
-- **One platform bucket** (server config: `STORAGE_S3_BUCKET`, `STORAGE_S3_REGION`, optional `STORAGE_CDN_URL`). It's the same bucket the Onboarding app uses (`demo-jeru1` today).
-- **The store's folder is `<store uuid>/`**, with subfolders `products/`, `categories/`, `cms/`, `system/`, … This is the same layout Onboarding already uses when it copies template files, so existing stores need nothing moved.
+> Phase 04's model (decisions P4-D2 / P4-D3: one platform bucket from the server `.env`, read-only for stores) is **superseded**. The `STORAGE_S3_*` / `AWS_*` server settings were removed.
+
+- **Each store configures its own S3** in Settings → Integrations → Media storage:
+  - bucket, region, folder, optional CDN URL
+  - the AWS access key ID and secret access key, **encrypted** like the SMTP password, write-only and never returned
+- **Folder**: defaults to the store uuid, so several stores can share one bucket without mixing files. It can be changed, or left empty for the bucket root.
+- `App\Storage\TenantStorageFactory` builds `TenantStorage` from these settings **only when the integration is enabled and complete**.
+  - Otherwise uploads answer **409 `MEDIA_STORAGE_NOT_CONFIGURED`**: "Set up media storage first", with a link to the settings (P5-D9).
+  - The storefront then shows the store name instead of a logo.
 - `App\Storage\TenantStorage`:
-  - is the only way to read or write store media; every key is `<store uuid>/<path>`
-  - takes the uuid from the trusted tenant context, never from a request
+  - is the only way to read or write store media; every key is `<folder>/<path>`
   - refuses paths containing `..`, `.`, empty segments, leading `/`, backslashes or control characters
   - returns a CDN URL when configured, otherwise a 15-minute signed URL
-- **AWS credentials are the server's**: an IAM role, or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`. Store settings never contain AWS secrets, and store admins can't change the bucket or folder.
-- Phase 07 (product images) uploads through `TenantStorage`.
+- **Recommended IAM policy** (shown in the admin):
+  ```json
+  {"Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+   "Resource": "arn:aws:s3:::<bucket>/<folder>/*"}
+  ```
+- **Changing the bucket or folder** leaves existing images where they were. The admin screen warns to upload them again; files are not copied.
+- **Storefront CSP** `img-src` allows the store's CDN host, or its bucket's S3 hosts.
+- **All store images use it**: logo and favicon (Phase 05), product images (Phase 07), page media (Phase 06).
+- **Onboarding**: its template-file copy into the platform bucket no longer reaches stores. This is recorded as a follow-up in CR-02.
 
 ## 6. Store email (decision P4-D5)
 

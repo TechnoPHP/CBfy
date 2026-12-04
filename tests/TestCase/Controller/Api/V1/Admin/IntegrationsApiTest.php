@@ -8,10 +8,12 @@ use App\Settings\Integration\StorageTester;
 use App\Settings\Integration\TestResult;
 use App\Test\TestSuite\AuthTestCase;
 use App\Test\TestSuite\TestTenants;
-use Cake\Core\Configure;
+use Aws\Command;
+use Aws\Exception\AwsException;
 use Cake\Log\Engine\ArrayLog;
 use Cake\Log\Log;
 use Cake\TestSuite\TestEmailTransport;
+use RuntimeException;
 use SensitiveParameter;
 
 /**
@@ -63,7 +65,6 @@ class IntegrationsApiTest extends AuthTestCase
     protected function tearDown(): void
     {
         Log::drop('capture');
-        Configure::write('Storage.s3.bucket', null);
         parent::tearDown();
     }
 
@@ -214,30 +215,106 @@ class IntegrationsApiTest extends AuthTestCase
         $this->assertResponseCode(401);
     }
 
-    public function testStorageIsThePlatformBucketAndTheStoreFolder(): void
+    /**
+     * Phase 05 Addendum A (P5-D8): the store configures its OWN S3; keys are write-only secrets.
+     */
+    public function testStoreConfiguresItsOwnS3WithWriteOnlyKeys(): void
     {
+        $keyId = 'test-access-key-id-0001';
+        $secret = 'Very-Private-Aws-Secret-Key-0123456789';
         $this->call(self::A, 'get', '/api/v1/admin/integrations/storage', [], ['STAFFSESSID' => $this->owner]);
-        $readOnly = $this->json()['data']['read_only'];
-        $this->assertSame([null, $this->stores[self::A]['uuid'] . '/', false], [$readOnly['bucket'], $readOnly['folder'], $readOnly['configured_on_server']]);
+        $data = $this->json()['data'];
+        $this->assertSame([], $data['read_only']);
+        $this->assertSame($this->stores[self::A]['uuid'], $data['settings']['folder'], 'folder defaults to the store uuid');
+        $this->assertSame(['access_key_id', 'secret_access_key'], array_keys($data['secrets']));
+        $this->assertEqualsCanonicalizing(['bucket', 'region', 'access_key_id', 'secret_access_key'], $data['missing']);
 
-        Configure::write('Storage.s3.bucket', 'platform-bucket');
-        $this->call(self::A, 'get', '/api/v1/admin/integrations/storage', [], ['STAFFSESSID' => $this->owner]);
-        $this->assertSame('platform-bucket', $this->json()['data']['read_only']['bucket']);
-
-        // Bucket / folder cannot be set by the store.
-        $this->call(self::A, 'put', '/api/v1/admin/integrations/storage', ['settings' => ['bucket' => 'mine', 'folder' => 'other-store/']], ['STAFFSESSID' => $this->owner]);
+        // Invalid values.
+        $this->call(self::A, 'put', '/api/v1/admin/integrations/storage', ['settings' => [
+            'bucket' => 'Bad_Bucket', 'region' => 'mumbai', 'folder' => '../other-store', 'cdn_url' => 'http://cdn.example.com',
+        ]], ['STAFFSESSID' => $this->owner]);
         $this->assertResponseCode(422);
-        $this->call(self::A, 'put', '/api/v1/admin/integrations/storage', ['settings' => ['max_upload_mb' => 20, 'allowed_types' => ['jpg', 'webp'], 'delivery' => 'signed']], ['STAFFSESSID' => $this->owner]);
+        $this->assertEqualsCanonicalizing(['bucket', 'region', 'folder', 'cdn_url'], array_keys($this->json()['error']['details']['fields']));
+
+        // Enabling needs the keys.
+        $this->call(self::A, 'put', '/api/v1/admin/integrations/storage', ['enabled' => true, 'settings' => ['bucket' => 'alpha-media', 'region' => 'ap-south-1']], ['STAFFSESSID' => $this->owner]);
+        $this->assertResponseCode(422);
+
+        $this->call(self::A, 'put', '/api/v1/admin/integrations/storage', [
+            'enabled' => true,
+            'settings' => ['bucket' => 'alpha-media', 'region' => 'ap-south-1', 'folder' => '/shop/media/', 'max_upload_mb' => 20],
+            'secrets' => ['access_key_id' => $keyId, 'secret_access_key' => $secret],
+        ], ['STAFFSESSID' => $this->owner]);
         $this->assertResponseCode(200);
-        $this->assertSame([20, ['jpg', 'webp'], 'signed'], array_values($this->json()['data']['settings']));
+        $data = $this->json()['data'];
+        $this->assertSame('shop/media', $data['settings']['folder']);
+        $this->assertTrue($data['secrets']['secret_access_key']['configured']);
+        $sealed = (string)$this->rows(self::A, "SELECT secrets_enc FROM integration_configurations WHERE integration_code = 'storage'")[0]['secrets_enc'];
+        $this->assertStringStartsWith('v1:', $sealed);
+        foreach (
+            [
+                'response' => (string)$this->_response->getBody(),
+                'audit' => json_encode($this->rows(self::A, 'SELECT * FROM audit_events'), JSON_THROW_ON_ERROR),
+                'logs' => json_encode(Log::engine('capture')?->read() ?? [], JSON_THROW_ON_ERROR),
+                'database' => $sealed,
+            ] as $where => $text
+        ) {
+            $this->assertStringNotContainsString($secret, $text, "secret key in {$where}");
+            $this->assertStringNotContainsString($keyId, $text, "access key id in {$where}");
+        }
+
+        // Uploads become possible (the real factory reads these settings; no network is used).
+        $this->call(self::A, 'get', '/api/v1/admin/design/assets', [], ['STAFFSESSID' => $this->owner]);
+        $this->assertTrue($this->json()['meta']['storage_ready']);
+        $this->call(self::A, 'put', '/api/v1/admin/integrations/storage', ['enabled' => false], ['STAFFSESSID' => $this->owner]);
+        $this->call(self::A, 'get', '/api/v1/admin/design/assets', [], ['STAFFSESSID' => $this->owner]);
+        $this->assertFalse($this->json()['meta']['storage_ready']);
+
+        // Another store is unaffected.
+        $this->createStaff(self::B, 'owner@beta.test');
+        $beta = $this->loginStaff(self::B, 'owner@beta.test');
+        $this->call(self::B, 'get', '/api/v1/admin/integrations/storage', [], ['STAFFSESSID' => $beta]);
+        $this->assertSame('', $this->json()['data']['settings']['bucket']);
     }
 
-    public function testStorageTestWithoutAServerBucketFailsSafely(): void
+    public function testStorageTestUsesTheStoresOwnKeys(): void
     {
-        $this->mockService(StorageTester::class, fn() => new StorageTester());
+        $calls = [];
+        $this->mockService(StorageTester::class, function () use (&$calls) {
+            return new class ($calls) extends StorageTester {
+                /**
+                 * @param list<array<string, mixed>> $calls
+                 */
+                public function __construct(private array &$calls)
+                {
+                }
+
+                public function test(string $tenantUuid, array $settings, #[SensitiveParameter] array $secrets, ?string $recipient): TestResult
+                {
+                    $this->calls[] = ['settings' => $settings, 'secrets' => $secrets];
+
+                    return TestResult::failed(StorageTester::describe(new AwsException('x', new Command('PutObject'), ['code' => 'NoSuchBucket'])));
+                }
+            };
+        });
+        $this->call(self::A, 'post', '/api/v1/admin/integrations/storage/test', [], ['STAFFSESSID' => $this->owner]);
+        $this->assertResponseCode(422, 'nothing to test before bucket, region and keys are saved');
+
+        $this->call(self::A, 'put', '/api/v1/admin/integrations/storage', [
+            'settings' => ['bucket' => 'alpha-media', 'region' => 'ap-south-1'],
+            'secrets' => ['access_key_id' => 'AKIATEST', 'secret_access_key' => 'secret-value'],
+        ], ['STAFFSESSID' => $this->owner]);
         $this->call(self::A, 'post', '/api/v1/admin/integrations/storage/test', [], ['STAFFSESSID' => $this->owner]);
         $this->assertResponseCode(200);
-        $this->assertSame(['ok' => false, 'message' => 'Storage is not configured on the server. Ask the platform administrator.'], $this->json()['data']['result']);
+        $this->assertSame(['ok' => false, 'message' => 'The bucket does not exist. Check the bucket name.'], $this->json()['data']['result']);
+        $this->assertSame(['access_key_id' => 'AKIATEST', 'secret_access_key' => 'secret-value'], $calls[0]['secrets']);
+        $this->assertSame('alpha-media', $calls[0]['settings']['bucket']);
+        $this->assertSame($this->stores[self::A]['uuid'], $calls[0]['settings']['folder']);
+        $this->assertStringNotContainsString('secret-value', (string)$this->_response->getBody());
+
+        $denied = StorageTester::describe(new AwsException('x', new Command('PutObject'), ['code' => 'AccessDenied']));
+        $this->assertStringContainsString('refused access', $denied);
+        $this->assertStringContainsString('Could not reach', StorageTester::describe(new RuntimeException('network')));
     }
 
     public function testMapsAndAnalyticsArePublicIdentifiers(): void

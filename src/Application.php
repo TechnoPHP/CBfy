@@ -27,6 +27,15 @@ use App\Settings\Integration\StorageTester;
 use App\Settings\Secret\EncryptedSecretStore;
 use App\Settings\Secret\SecretStore;
 use App\Settings\SettingsService;
+use App\Storage\TenantStorageFactory;
+use App\Storefront\Design\DesignCatalog;
+use App\Storefront\Design\DesignService;
+use App\Storefront\Design\FileDesignCatalog;
+use App\Storefront\Design\StorefrontAssetService;
+use App\Storefront\Design\StoreThemeService;
+use App\Storefront\StaffViewer;
+use App\Storefront\StorefrontPage;
+use App\Storefront\StorefrontRenderer;
 use App\Tenancy\CredentialCipher;
 use App\Tenancy\Registry\CachedTenantRegistry;
 use App\Tenancy\Registry\DatabaseTenantRegistry;
@@ -175,6 +184,35 @@ class Application extends BaseApplication
         $container->add(AddressService::class)->addArgument(AuditLogger::class);
         $container->add(DashboardService::class)->addArgument(SettingsService::class);
         $container->add(AuthNotifier::class)->addArgument(IntegrationService::class);
+        // Storefront design (Phase 05).
+        $container->addShared(DesignCatalog::class, fn(): DesignCatalog => new FileDesignCatalog());
+        $container->add(TenantStorageFactory::class)->addArgument(IntegrationService::class);
+        $container->add(StoreThemeService::class)
+            ->addArgument(DesignCatalog::class)
+            ->addArgument(AuditLogger::class);
+        $container->add(DesignService::class)
+            ->addArgument(DesignCatalog::class)
+            ->addArgument(StoreThemeService::class)
+            ->addArgument(AuditLogger::class);
+        $container->add(StorefrontAssetService::class)
+            ->addArgument(TenantStorageFactory::class)
+            ->addArgument(IntegrationService::class)
+            ->addArgument(DesignCatalog::class)
+            ->addArgument(AuditLogger::class);
+        $container->add(StaffViewer::class)
+            ->addArgument(SessionStore::class)
+            ->addArgument(IdentityLoader::class);
+        $container->add(StorefrontRenderer::class)
+            ->addArgument(DesignCatalog::class)
+            ->addArgument(SettingsService::class)
+            ->addArgument(AddressService::class)
+            ->addArgument(StorefrontAssetService::class);
+        $container->add(StorefrontPage::class)
+            ->addArgument(DesignService::class)
+            ->addArgument(StorefrontRenderer::class)
+            ->addArgument(StaffViewer::class)
+            ->addArgument(SettingsService::class)
+            ->addArgument(TenantStorageFactory::class);
         $container->add(RateLimiter::class, fn(): RateLimiter => new RateLimiter('rate_limit'));
         $container->add(LoginService::class)
             ->addArgument(RateLimiter::class)

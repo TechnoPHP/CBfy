@@ -41,3 +41,9 @@ Test and quality tooling only (PHPUnit, PHPStan, PHPCS + CakePHP standard, Debug
 | `bootstrap` | Styling (Sass build) and components, per master requirements |
 
 `devDependencies` (Vite, TypeScript, Vitest, Testing Library, oxlint, Sass, types) are build/test tools; they are not shipped to browsers except as compiled output.
+
+## Phase 05
+
+No new dependencies.
+- The storefront uses the existing Bootstrap (SCSS per layout and `bootstrap/js/dist/collapse` + `offcanvas`), Vite (extra build entries), PHP `fileinfo` and GD (`getimagesizefromstring`) for upload checks.
+- Tests use the AWS SDK `MockHandler` and `laminas/laminas-diactoros` `UploadedFile` (already installed through CakePHP).

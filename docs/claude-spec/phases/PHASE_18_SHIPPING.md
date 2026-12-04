@@ -40,6 +40,8 @@ Phases 13–17.
 - Delivery status updates and customer notifications.
 - Freight calculation and shipping restrictions.
 
+**CR-02 (recorded 2026-12-04):** use the store's **Locations** (Phase 05 Addendum A) for pick-up points (`pickup_available`) as a delivery method and warehouses as ship-from origins. See `docs/IMPLEMENTATION/CHANGE_REQUESTS.md`.
+
 ### Acceptance criteria
 - Shipping options are validated for destination/cart.
 - Shipment creation is idempotent.

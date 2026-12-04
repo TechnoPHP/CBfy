@@ -1,0 +1,78 @@
+{
+    "code": "classic",
+    "name": "Classic",
+    "version": "1.0.0",
+    "description": "A familiar retail layout: logo on the left, a full navigation bar, a full-width hero and a three-column footer.",
+    "features": [
+        "Logo left, navigation bar below the header",
+        "Full-width hero with heading and button",
+        "Sticky header option",
+        "Up to 6 products per row on desktop",
+        "Three-column footer with address and social links"
+    ],
+    "themes": {
+        "allow": "all"
+    },
+    "settings": {
+        "brand": {
+            "label": "Logo and icon",
+            "fields": {
+                "logo": {"type": "asset", "kind": "logo", "label": "Logo", "default": null},
+                "logo_width": {"type": "integer", "label": "Logo width (px)", "min": 60, "max": 320, "default": 150},
+                "favicon": {"type": "asset", "kind": "favicon", "label": "Browser tab icon (favicon)", "default": null}
+            }
+        },
+        "header": {
+            "label": "Header",
+            "fields": {
+                "sticky": {"type": "boolean", "label": "Keep the header visible while scrolling", "default": true},
+                "announcement_enabled": {"type": "boolean", "label": "Show an announcement bar", "default": false},
+                "announcement_text": {"type": "text", "label": "Announcement text", "max": 120, "default": "Free delivery on orders over ₹999"},
+                "announcement_link": {"type": "url", "label": "Announcement link (optional)", "default": ""}
+            }
+        },
+        "navigation": {
+            "label": "Navigation",
+            "fields": {
+                "style": {"type": "select", "label": "Menu style", "options": {"bar": "Coloured bar", "underline": "Underlined links", "pills": "Rounded buttons"}, "default": "bar"},
+                "alignment": {"type": "select", "label": "Menu alignment", "options": {"start": "Left", "center": "Centre"}, "default": "start"}
+            }
+        },
+        "hero": {
+            "label": "Home page hero",
+            "fields": {
+                "enabled": {"type": "boolean", "label": "Show the hero", "default": true},
+                "heading": {"type": "text", "label": "Heading", "max": 80, "default": "Welcome to our store"},
+                "text": {"type": "text", "label": "Text", "max": 240, "multiline": true, "default": "Discover our latest collection, picked with care and delivered to your door."},
+                "button_label": {"type": "text", "label": "Button label", "max": 30, "default": "Shop now"},
+                "button_link": {"type": "url", "label": "Button link", "default": "/"},
+                "alignment": {"type": "select", "label": "Text alignment", "options": {"start": "Left", "center": "Centre"}, "default": "start"}
+            }
+        },
+        "layout": {
+            "label": "Page layout",
+            "fields": {
+                "page_width": {"type": "select", "label": "Page width", "options": {"narrow": "Narrow", "standard": "Standard", "wide": "Wide", "full": "Full width"}, "default": "standard"},
+                "spacing": {"type": "select", "label": "Spacing", "options": {"compact": "Compact", "comfortable": "Comfortable", "airy": "Airy"}, "default": "comfortable"},
+                "corners": {"type": "select", "label": "Corners", "options": {"square": "Square", "soft": "Slightly rounded", "round": "Rounded"}, "default": "soft"}
+            }
+        },
+        "responsive": {
+            "label": "Phones and tablets",
+            "fields": {
+                "mobile_menu": {"type": "select", "label": "Menu on phones", "options": {"drawer": "Slide-in panel", "dropdown": "Drop-down list"}, "default": "drawer"},
+                "products_phone": {"type": "integer", "label": "Products per row on phones", "min": 1, "max": 2, "default": 2},
+                "products_tablet": {"type": "integer", "label": "Products per row on tablets", "min": 2, "max": 4, "default": 3},
+                "products_desktop": {"type": "integer", "label": "Products per row on desktops", "min": 3, "max": 6, "default": 4}
+            }
+        },
+        "footer": {
+            "label": "Footer",
+            "fields": {
+                "text": {"type": "text", "label": "About text", "max": 300, "multiline": true, "default": ""},
+                "show_address": {"type": "boolean", "label": "Show your footer locations (Settings → Locations)", "default": true},
+                "social_links": {"type": "social_links", "label": "Social media links", "default": {}}
+            }
+        }
+    }
+}

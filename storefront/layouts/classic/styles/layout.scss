@@ -1,0 +1,75 @@
+// Classic layout (Phase 05): logo left, navigation bar, full-width hero, three-column footer.
+// Colors come only from the theme tokens (--sf-*), see storefront/shared/styles/_base.scss.
+
+@use '../../../shared/styles/base';
+
+.sf-classic {
+  .sf-header-main {
+    padding-block: 1rem;
+  }
+
+  .sf-nav {
+    border-top: 1px solid var(--sf-border);
+
+    .nav-link {
+      color: var(--sf-header-text);
+      padding: 0.75rem 1rem;
+      font-weight: 500;
+    }
+  }
+
+  .sf-nav-bar .sf-nav {
+    background: var(--sf-primary);
+
+    .nav-link {
+      color: var(--sf-on-primary);
+    }
+  }
+
+  .sf-nav-underline .sf-nav .nav-link {
+    border-bottom: 2px solid transparent;
+
+    &.active,
+    &:hover {
+      border-bottom-color: var(--sf-primary);
+    }
+  }
+
+  .sf-nav-pills .sf-nav {
+    border-top: 0;
+    padding-bottom: 0.75rem;
+
+    .nav-link {
+      border-radius: 999px;
+      padding: 0.375rem 1rem;
+
+      &.active {
+        background: var(--sf-primary);
+        color: var(--sf-on-primary);
+      }
+    }
+  }
+
+  .sf-hero {
+    background:
+      linear-gradient(120deg, rgba(var(--sf-secondary-rgb), 0.92), rgba(var(--sf-primary-rgb), 0.85)),
+      var(--sf-secondary);
+    color: var(--sf-on-secondary);
+    padding-block: calc(var(--sf-section-gap) * 1.5);
+
+    h1 {
+      color: var(--sf-on-secondary);
+      font-size: clamp(2rem, 5vw, 3.25rem);
+    }
+
+    p {
+      font-size: 1.125rem;
+      max-width: 38rem;
+      opacity: 0.92;
+    }
+
+    &.text-center p {
+      margin-inline: auto;
+    }
+  }
+}

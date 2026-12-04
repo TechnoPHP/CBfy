@@ -1,0 +1,321 @@
+// Storefront base (Phase 05), shared by every layout.
+//
+// The theme contract: a page's colors and fonts come ONLY from the --sf-* custom properties
+// the server writes from the published theme (App\Storefront\Design\ThemeTokens::css()).
+// Here they are mapped onto Bootstrap's own CSS variables, so Bootstrap components follow the
+// theme. Layouts must never hard-code theme colors.
+
+@use 'bootstrap/scss/bootstrap';
+
+:root,
+[data-sf-theme] {
+  --bs-body-bg: var(--sf-background);
+  --bs-body-bg-rgb: var(--sf-background-rgb);
+  --bs-body-color: var(--sf-text);
+  --bs-body-color-rgb: var(--sf-text-rgb);
+  --bs-body-font-family: var(--sf-body-font);
+  --bs-body-font-size: var(--sf-base-size);
+  --bs-emphasis-color: var(--sf-text);
+  --bs-secondary-color: var(--sf-muted-text);
+  --bs-tertiary-bg: var(--sf-surface);
+  --bs-border-color: var(--sf-border);
+  --bs-link-color: var(--sf-link);
+  --bs-link-color-rgb: var(--sf-link-rgb);
+  --bs-link-hover-color: var(--sf-link);
+  --bs-link-hover-color-rgb: var(--sf-link-rgb);
+  --bs-primary: var(--sf-primary);
+  --bs-primary-rgb: var(--sf-primary-rgb);
+  --bs-secondary: var(--sf-secondary);
+  --bs-secondary-rgb: var(--sf-secondary-rgb);
+  --bs-success: var(--sf-success);
+  --bs-success-rgb: var(--sf-success-rgb);
+  --bs-danger: var(--sf-danger);
+  --bs-danger-rgb: var(--sf-danger-rgb);
+  --bs-heading-color: var(--sf-text);
+  --sf-radius: 0.375rem;
+  --sf-section-gap: 3rem;
+  --sf-container-max: 1140px;
+}
+
+html {
+  font-size: var(--sf-base-size);
+}
+
+body {
+  background: var(--sf-background);
+  color: var(--sf-text);
+  font-family: var(--sf-body-font);
+  -webkit-font-smoothing: antialiased;
+  // Footer at the bottom of the window even on short pages.
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+#sf-main {
+  flex: 1 0 auto;
+}
+
+h1, h2, h3, h4, h5, h6, .sf-heading {
+  font-family: var(--sf-heading-font);
+  font-weight: var(--sf-heading-weight);
+  color: var(--sf-text);
+}
+
+a {
+  color: var(--sf-link);
+}
+
+.text-muted, .sf-muted {
+  color: var(--sf-muted-text) !important;
+}
+
+// Page width, spacing and corners (layout settings → classes on <body>).
+.sf-width-narrow { --sf-container-max: 960px; }
+.sf-width-standard { --sf-container-max: 1140px; }
+.sf-width-wide { --sf-container-max: 1320px; }
+.sf-width-full { --sf-container-max: 100%; }
+.sf-spacing-compact { --sf-section-gap: 2rem; }
+.sf-spacing-comfortable { --sf-section-gap: 3rem; }
+.sf-spacing-airy { --sf-section-gap: 4.5rem; }
+.sf-spacing-spacious { --sf-section-gap: 6rem; }
+.sf-corners-square { --sf-radius: 0; }
+.sf-corners-soft { --sf-radius: 0.375rem; }
+.sf-corners-round { --sf-radius: 1rem; }
+
+.sf-container {
+  width: 100%;
+  max-width: var(--sf-container-max);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.sf-section {
+  padding-block: var(--sf-section-gap);
+}
+
+.btn {
+  --bs-btn-border-radius: var(--sf-radius);
+}
+
+.btn-sf-primary {
+  --bs-btn-color: var(--sf-on-primary);
+  --bs-btn-bg: var(--sf-primary);
+  --bs-btn-border-color: var(--sf-primary);
+  --bs-btn-hover-color: var(--sf-on-primary);
+  --bs-btn-hover-bg: rgba(var(--sf-primary-rgb), 0.88);
+  --bs-btn-hover-border-color: rgba(var(--sf-primary-rgb), 0.88);
+  --bs-btn-active-color: var(--sf-on-primary);
+  --bs-btn-active-bg: var(--sf-primary);
+  --bs-btn-active-border-color: var(--sf-primary);
+  --bs-btn-focus-shadow-rgb: var(--sf-primary-rgb);
+}
+
+.btn-sf-outline {
+  --bs-btn-color: var(--sf-text);
+  --bs-btn-border-color: var(--sf-text);
+  --bs-btn-hover-color: var(--sf-background);
+  --bs-btn-hover-bg: var(--sf-text);
+  --bs-btn-hover-border-color: var(--sf-text);
+}
+
+:focus-visible {
+  outline: 3px solid rgba(var(--sf-primary-rgb), 0.6);
+  outline-offset: 2px;
+}
+
+.sf-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1080;
+  padding: 0.5rem 1rem;
+  background: var(--sf-primary);
+  color: var(--sf-on-primary);
+
+  &:focus {
+    left: 0.5rem;
+    top: 0.5rem;
+  }
+}
+
+// Announcement bar.
+.sf-announcement {
+  background: var(--sf-announcement-bg);
+  color: var(--sf-announcement-text);
+  font-size: 0.875rem;
+  text-align: center;
+  padding: 0.5rem 1rem;
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+
+// Header and footer colors.
+.sf-header {
+  background: var(--sf-header-bg);
+  color: var(--sf-header-text);
+  border-bottom: 1px solid var(--sf-border);
+
+  a {
+    color: var(--sf-header-text);
+    text-decoration: none;
+  }
+
+  &.sf-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+  }
+}
+
+.sf-brand {
+  font-family: var(--sf-heading-font);
+  font-weight: var(--sf-heading-weight);
+  font-size: 1.375rem;
+  display: inline-flex;
+  align-items: center;
+
+  img {
+    display: block;
+    height: auto;
+    max-height: 4rem;
+  }
+}
+
+.sf-menu-toggle {
+  color: var(--sf-header-text);
+  border-color: var(--sf-border);
+  background: transparent;
+}
+
+.offcanvas.sf-drawer {
+  --bs-offcanvas-bg: var(--sf-background);
+  --bs-offcanvas-color: var(--sf-text);
+}
+
+.sf-footer {
+  background: var(--sf-footer-bg);
+  color: var(--sf-footer-text);
+  padding-block: 2.5rem;
+  font-size: 0.9375rem;
+
+  a {
+    color: var(--sf-footer-text);
+  }
+
+  h2, h3 {
+    color: var(--sf-footer-text);
+    font-size: 1rem;
+  }
+}
+
+.sf-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+// Product cards (sample content in previews today; real products in Phase 07).
+.sf-card {
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius);
+  overflow: hidden;
+  height: 100%;
+}
+
+.sf-card-image {
+  aspect-ratio: 4 / 5;
+  background:
+    linear-gradient(135deg, rgba(var(--sf-primary-rgb), 0.18), rgba(var(--sf-accent-rgb), 0.18)),
+    var(--sf-surface);
+}
+
+.sf-card-body {
+  padding: 0.875rem 1rem 1rem;
+}
+
+.sf-price {
+  font-weight: 600;
+}
+
+.sf-badge {
+  display: inline-block;
+  background: var(--sf-accent);
+  color: var(--sf-background);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--sf-radius);
+}
+
+.sf-placeholder {
+  border: 2px dashed var(--sf-border);
+  border-radius: var(--sf-radius);
+  color: var(--sf-muted-text);
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+// Preview / maintenance bars for signed-in admins (never shown to customers).
+.sf-admin-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1090;
+  background: #1f2937;
+  color: #ffffff;
+  font: 500 0.875rem/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  padding: 0.5rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+
+  a {
+    color: #ffffff;
+    text-decoration: underline;
+  }
+}
+
+.sf-sample-label {
+  display: inline-block;
+  font: 600 0.6875rem/1 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sf-muted-text);
+  border: 1px solid var(--sf-border);
+  border-radius: 999px;
+  padding: 0.25rem 0.5rem;
+}
+
+.sf-state {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+}
+
+// "Our stores" page (Phase 05 Addendum A).
+.sf-badge-closed {
+  background: var(--sf-muted-text);
+}
+
+.sf-hours {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--sf-text);
+  max-width: 22rem;
+}
+
+.sf-map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--sf-radius);
+}

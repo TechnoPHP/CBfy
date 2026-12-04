@@ -62,6 +62,8 @@ Variants must support their own SKU, options, media association and inventory/pr
 
 Use the bucket and region configured through the tenant's approved Site Settings / platform storage configuration.
 
+> **CR-02 (decided 2026-12-04, Phase 05 Addendum A, P5-D8):** every store uses **its own S3**: bucket, region, folder, CDN and keys (encrypted, write-only), set by the store admin in Settings → Integrations → Media storage. Product and variant images must be stored through `App\Storage\TenantStorageFactory` / `TenantStorage`, under the store's configured folder (default: the store uuid). Uploads are refused with `MEDIA_STORAGE_NOT_CONFIGURED` until media storage is set up. The "platform bucket" wording below is superseded by this.
+
 Recommended key structure:
 
 ```text

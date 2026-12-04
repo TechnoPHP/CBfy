@@ -91,7 +91,8 @@ export async function apiRequest<T>(
 ): Promise<ApiSuccess<T>> {
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
-  if (init.body !== undefined && !headers.has('Content-Type')) {
+  // FormData (file uploads): the browser sets multipart/form-data with its boundary.
+  if (init.body !== undefined && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
   const method = (init.method ?? 'GET').toUpperCase()

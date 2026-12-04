@@ -57,10 +57,9 @@ TransportFactory::drop('default');
 TransportFactory::setConfig('default', ['className' => DebugTransport::class]);
 Configure::write('Auth.urlScheme', 'http');
 
-// Store settings (Phase 04): per-run secrets key; no platform bucket unless a test sets one.
+// Store settings (Phase 04): per-run secrets key.
 Configure::write('StoreSettings.secretsKeyId', 'v1');
 Configure::write('StoreSettings.secretsKey', base64_encode(random_bytes(32)));
-Configure::write('Storage.s3', ['bucket' => null, 'region' => 'us-east-1', 'cdnUrl' => null, 'key' => null, 'secret' => null]);
 
 // Fixate now to avoid one-second-leap-issues
 Chronos::setTestNow(Chronos::now());

@@ -40,6 +40,8 @@ Phases 07, 13–15.
 - Variant-level inventory.
 - Lot/batch and serial tracking as configurable future-capable dimensions.
 
+**CR-02 (recorded 2026-12-04):** stock locations are the store's **Locations** (Settings → Locations, Phase 05 Addendum A, table `business_addresses`: shops/branches, warehouses, pick-up points). Keep stock per location; do not create a second, separate location list. See `docs/IMPLEMENTATION/CHANGE_REQUESTS.md`.
+
 ### Acceptance criteria
 - Stock movements are transactional and auditable.
 - Concurrent checkout cannot oversell unless allowed by policy.

@@ -199,6 +199,65 @@ return function (RouteBuilder $routes): void {
                     ['controller' => 'Integrations', 'action' => 'removeCredential', '_permission' => Permission::INTEGRATIONS_MANAGE],
                     $integration,
                 );
+                // Phase 05: storefront design (layouts, themes, draft, publish, history, images).
+                $admin->connect('/design', ['controller' => 'Design', 'action' => 'index', '_permission' => Permission::DESIGN_VIEW]);
+                $admin->connect(
+                    '/design/draft',
+                    ['controller' => 'Design', 'action' => 'draft', '_method' => 'GET', '_permission' => Permission::DESIGN_VIEW],
+                );
+                $admin->connect(
+                    '/design/draft',
+                    ['controller' => 'Design', 'action' => 'saveDraft', '_method' => 'PUT', '_permission' => Permission::DESIGN_MANAGE],
+                );
+                $admin->connect(
+                    '/design/draft',
+                    ['controller' => 'Design', 'action' => 'discardDraft', '_method' => 'DELETE', '_permission' => Permission::DESIGN_MANAGE],
+                );
+                $admin->connect(
+                    '/design/publish',
+                    ['controller' => 'Design', 'action' => 'publish', '_permission' => Permission::DESIGN_PUBLISH],
+                );
+                $admin->connect(
+                    '/design/history',
+                    ['controller' => 'Design', 'action' => 'history', '_permission' => Permission::DESIGN_VIEW],
+                );
+                $admin->connect(
+                    '/design/history/{version}/rollback',
+                    ['controller' => 'Design', 'action' => 'rollback', '_permission' => Permission::DESIGN_PUBLISH],
+                    ['pass' => ['version'], 'version' => '[0-9]{1,9}'],
+                );
+                $admin->connect(
+                    '/design/themes',
+                    ['controller' => 'StoreThemes', 'action' => 'index', '_method' => 'GET', '_permission' => Permission::DESIGN_VIEW],
+                );
+                $admin->connect(
+                    '/design/themes',
+                    ['controller' => 'StoreThemes', 'action' => 'add', '_method' => 'POST', '_permission' => Permission::DESIGN_MANAGE],
+                );
+                $storeTheme = ['pass' => ['uuid'], 'uuid' => '[0-9a-f-]{36}'];
+                $admin->connect(
+                    '/design/themes/{uuid}',
+                    ['controller' => 'StoreThemes', 'action' => 'edit', '_method' => 'PATCH', '_permission' => Permission::DESIGN_MANAGE],
+                    $storeTheme,
+                );
+                $admin->connect(
+                    '/design/themes/{uuid}',
+                    ['controller' => 'StoreThemes', 'action' => 'delete', '_method' => 'DELETE', '_permission' => Permission::DESIGN_MANAGE],
+                    $storeTheme,
+                );
+                $admin->connect(
+                    '/design/assets',
+                    ['controller' => 'StorefrontAssets', 'action' => 'index', '_method' => 'GET', '_permission' => Permission::DESIGN_VIEW],
+                );
+                $admin->connect(
+                    '/design/assets',
+                    ['controller' => 'StorefrontAssets', 'action' => 'add', '_method' => 'POST', '_permission' => Permission::DESIGN_MANAGE],
+                );
+                $admin->connect(
+                    '/design/assets/{id}',
+                    ['controller' => 'StorefrontAssets', 'action' => 'delete', '_method' => 'DELETE', '_permission' => Permission::DESIGN_MANAGE],
+                    ['pass' => ['id'], 'id' => '[0-9]{1,10}'],
+                );
                 $admin->connect(
                     '/audit-events',
                     ['controller' => 'AuditEvents', 'action' => 'index', '_permission' => Permission::AUDIT_VIEW],
@@ -319,13 +378,22 @@ return function (RouteBuilder $routes): void {
     $routes->scope('/', function (RouteBuilder $builder): void {
         $builder->applyMiddleware('csrf');
 
-        // Placeholder home (CakePHP welcome page; 404s when debug is off). The public
-        // storefront replaces this in a later phase.
-        $builder->connect('/', ['controller' => 'Pages', 'action' => 'display', 'home']);
-        $builder->connect('/pages/*', 'Pages::display');
-
         // Store administration React SPA shell. Client-side router owns /admin/*.
         $builder->connect('/admin', ['controller' => 'Spa', 'action' => 'admin'], ['_name' => 'admin.spa']);
         $builder->connect('/admin/*', ['controller' => 'Spa', 'action' => 'admin']);
+
+        // Phase 05: public storefront (server-rendered, decision P5-D1). Store hosts only.
+        $builder->connect('/', ['prefix' => 'Storefront', 'controller' => 'Home', 'action' => 'index'], ['_name' => 'storefront.home']);
+        // Staff-only layout + theme "try-on" previews for the design editor (plan §1a).
+        $builder->connect(
+            '/__design/preview',
+            ['prefix' => 'Storefront', 'controller' => 'DesignPreview', 'action' => 'view'],
+            ['_name' => 'storefront.design_preview'],
+        );
+        // Phase 05 Addendum A: "Our stores" locator page (404 when no location is in the locator).
+        $builder->connect('/stores', ['prefix' => 'Storefront', 'controller' => 'Locations', 'action' => 'index'], ['_name' => 'storefront.stores']);
+        // Last: every other path on a store host gets the layout's 404 page (unknown /api
+        // paths still get the JSON 404). Not a fallbacks() route: it always renders 404.
+        $builder->connect('/*', ['prefix' => 'Storefront', 'controller' => 'Home', 'action' => 'notFound']);
     });
 };

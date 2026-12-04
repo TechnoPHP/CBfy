@@ -1,0 +1,30 @@
+{
+    "code": "daylight",
+    "name": "Daylight",
+    "description": "Clean white pages with a confident blue. Works for almost any store.",
+    "tokens": {
+        "primary": "#1d4ed8",
+        "on_primary": "#ffffff",
+        "secondary": "#0f172a",
+        "on_secondary": "#f8fafc",
+        "accent": "#b45309",
+        "background": "#ffffff",
+        "surface": "#f8fafc",
+        "text": "#0f172a",
+        "muted_text": "#475569",
+        "border": "#e2e8f0",
+        "link": "#1d4ed8",
+        "header_bg": "#ffffff",
+        "header_text": "#0f172a",
+        "footer_bg": "#0f172a",
+        "footer_text": "#e2e8f0",
+        "announcement_bg": "#1d4ed8",
+        "announcement_text": "#ffffff",
+        "success": "#15803d",
+        "danger": "#b91c1c",
+        "heading_font": "system",
+        "body_font": "system",
+        "base_size": 16,
+        "heading_weight": "700"
+    }
+}

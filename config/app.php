@@ -189,20 +189,10 @@ return [
     ],
 
     /*
-     * Platform media storage (Phase 04, decisions P4-D2/P4-D3): ONE platform bucket; every store
-     * writes only under "<store uuid>/". Store admins see these values read-only. AWS credentials
-     * come from the server (IAM role, or AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY), never from
-     * store settings.
+     * Media storage: since Phase 05 Addendum A (decision P5-D8) each store configures its OWN S3
+     * bucket, region, folder, CDN and keys in Settings -> Integrations -> Media storage (keys
+     * encrypted with TENANT_SETTINGS_KEY). There is no server-wide bucket any more.
      */
-    'Storage' => [
-        's3' => [
-            'bucket' => env('STORAGE_S3_BUCKET', null),
-            'region' => env('STORAGE_S3_REGION', 'us-east-1'),
-            'cdnUrl' => env('STORAGE_CDN_URL', null),
-            'key' => env('AWS_ACCESS_KEY_ID', null),
-            'secret' => env('AWS_SECRET_ACCESS_KEY', null),
-        ],
-    ],
 
     /*
      * Apply timestamps with the last modified time to static assets (js, css, images).

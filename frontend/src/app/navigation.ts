@@ -26,6 +26,10 @@ export const NAVIGATION: NavSection[] = [
     ],
   },
   {
+    title: 'Online store',
+    items: [{ to: '/design', label: 'Design', anyOf: [PERMISSIONS.DESIGN_VIEW] }],
+  },
+  {
     title: 'Store',
     items: [
       {

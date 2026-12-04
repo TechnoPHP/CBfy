@@ -7,7 +7,7 @@ CakePHP 5.4 backend, React 19 + TypeScript + Bootstrap 5.3 frontend, MySQL 8.4, 
 - Phase briefs: [docs/claude-spec/phases/](docs/claude-spec/phases/)
 - Progress: [docs/IMPLEMENTATION/PHASE_TRACKER.md](docs/IMPLEMENTATION/PHASE_TRACKER.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · API: [docs/API_STANDARDS.md](docs/API_STANDARDS.md) · Security: [docs/SECURITY.md](docs/SECURITY.md)
-- Tenancy: [docs/TENANT_ARCHITECTURE.md](docs/TENANT_ARCHITECTURE.md) · Sign-in & permissions: [docs/AUTH_ARCHITECTURE.md](docs/AUTH_ARCHITECTURE.md) · Store settings: [docs/STORE_SETTINGS.md](docs/STORE_SETTINGS.md) · Onboarding contract: [docs/REGISTRY_CONTRACT.md](docs/REGISTRY_CONTRACT.md) · Dependencies: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
+- Tenancy: [docs/TENANT_ARCHITECTURE.md](docs/TENANT_ARCHITECTURE.md) · Sign-in & permissions: [docs/AUTH_ARCHITECTURE.md](docs/AUTH_ARCHITECTURE.md) · Store settings: [docs/STORE_SETTINGS.md](docs/STORE_SETTINGS.md) · Storefront & design: [docs/STOREFRONT.md](docs/STOREFRONT.md), [docs/STOREFRONT_DESIGN.md](docs/STOREFRONT_DESIGN.md) · Onboarding contract: [docs/REGISTRY_CONTRACT.md](docs/REGISTRY_CONTRACT.md) · Dependencies: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
 
 ## Quick start (local)
 
@@ -31,6 +31,7 @@ bin/cake user invite-owner --tenant <uuid from "bin/cake tenant list"> --email y
 # 5. run
 bin/cake server -p 8765
 curl -H "Host: alpha.shopify.local" http://localhost:8765/api/v1/tenant
+curl -H "Host: alpha.shopify.local" http://localhost:8765/          # storefront (Phase 05)
 ```
 
 The store is chosen **only** from the request host. `/admin` exists on store hosts (e.g. http://alpha.shopify.local/admin), not on the platform host.

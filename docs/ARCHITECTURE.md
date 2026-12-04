@@ -86,7 +86,8 @@ RequestIdMiddleware → ErrorHandlerMiddleware → TenantResolutionMiddleware �
 - Every data screen renders `LoadingState` / `ErrorState` / `EmptyState`.
 - Modules own their API wrappers, types and screens under `modules/<name>/`.
 - The UI never computes authoritative business values and never sends tenant identifiers.
-- Admin is a client-rendered SPA. **Storefront rendering for SEO is not decided yet** (Planned, before Phase 05). Recommended: server-rendered Cake templates with React islands, since master §9 forbids relying only on client rendering for SEO pages.
+- Admin is a client-rendered SPA.
+- The **storefront is server-rendered CakePHP pages** (decision P5-D1, Phase 05). Small React parts may be added where interaction needs them. See [STOREFRONT.md](STOREFRONT.md) and [STOREFRONT_DESIGN.md](STOREFRONT_DESIGN.md) (layouts = page structures, themes = color combinations).
 
 ## 7. Operational
 

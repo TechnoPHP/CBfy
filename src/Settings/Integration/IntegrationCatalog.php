@@ -37,11 +37,38 @@ final class IntegrationCatalog
         $definitions = [
             self::STORAGE => [
                 'label' => 'Media storage (S3)',
-                'description' => 'Where product images and other media are stored. The platform provides the '
-                    . 'bucket and '
-                    . 'your store\'s folder; you choose upload limits and how files are delivered.',
+                'description' => 'Your own Amazon S3 bucket for all store images (logo, favicon, products, pages). '
+                    . 'Use an IAM user that may only put, get and delete objects in this bucket and folder.',
                 'testable' => true,
                 'fields' => [
+                    'bucket' => [
+                        'type' => 'pattern',
+                        'label' => 'Bucket',
+                        'default' => '',
+                        'pattern' => '/^(?!xn--)(?!.*\.\.)[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/',
+                        'error' => 'Use a valid S3 bucket name: 3–63 lower-case letters, numbers, dots and hyphens.',
+                        'required' => true,
+                    ],
+                    'region' => [
+                        'type' => 'pattern',
+                        'label' => 'Region',
+                        'default' => '',
+                        'pattern' => '/^[a-z]{2}(-gov|-iso[a-z]?)?-[a-z]+-\d{1,2}$/',
+                        'error' => 'Use an AWS region such as ap-south-1.',
+                        'required' => true,
+                    ],
+                    'folder' => [
+                        'type' => 'folder',
+                        'label' => 'Folder in the bucket (empty = bucket root)',
+                        'default' => null,
+                    ],
+                    'cdn_url' => [
+                        'type' => 'pattern',
+                        'label' => 'CDN address (optional)',
+                        'default' => '',
+                        'pattern' => '#^https://[A-Za-z0-9.-]+(:\d{1,5})?(/[A-Za-z0-9._~/-]*)?$#',
+                        'error' => 'Use an address starting with https://, e.g. https://cdn.example.com.',
+                    ],
                     'max_upload_mb' => [
                         'type' => 'int',
                         'label' => 'Largest upload (MB)',
@@ -65,7 +92,10 @@ final class IntegrationCatalog
                         ],
                     ],
                 ],
-                'secrets' => [],
+                'secrets' => [
+                    'access_key_id' => ['label' => 'AWS access key ID', 'required' => true],
+                    'secret_access_key' => ['label' => 'AWS secret access key', 'required' => true],
+                ],
             ],
             self::SMTP => [
                 'label' => 'Email (SMTP)',
@@ -220,7 +250,8 @@ final class IntegrationCatalog
     }
 
     /**
-     * Read-only values the platform decides (shown, never editable).
+     * Read-only values the platform decides (shown, never editable). Since Phase 05 Addendum A
+     * (P5-D8) the store configures media storage itself, so no integration has any today.
      *
      * @param string $code Code.
      * @param string $tenantUuid Store uuid.
@@ -228,18 +259,25 @@ final class IntegrationCatalog
      */
     public static function readOnly(string $code, string $tenantUuid): array
     {
-        if ($code !== self::STORAGE) {
-            return [];
-        }
-        $config = TenantStorage::platformConfig();
+        return [];
+    }
 
-        return [
-            'bucket' => $config['bucket'],
-            'region' => $config['region'],
-            'folder' => $tenantUuid . '/',
-            'cdn_url' => $config['cdn_url'],
-            'configured_on_server' => $config['bucket'] !== null,
-        ];
+    /**
+     * Default settings that depend on the store: the media folder defaults to the store uuid, so
+     * several stores can share one bucket without mixing files.
+     *
+     * @param string $code Code.
+     * @param array<string, mixed> $settings Settings.
+     * @param string $tenantUuid Store uuid.
+     * @return array<string, mixed>
+     */
+    public static function storeDefaults(string $code, array $settings, string $tenantUuid): array
+    {
+        if ($code === self::STORAGE && ($settings['folder'] ?? null) === null) {
+            $settings['folder'] = $tenantUuid;
+        }
+
+        return $settings;
     }
 
     /**
@@ -373,6 +411,15 @@ final class IntegrationCatalog
                 return is_string($value) && array_key_exists($value, $field['options'])
                     ? $value
                     : "\0Choose one of the listed values.";
+            case 'folder':
+                if (!is_string($value)) {
+                    return "\0Enter a folder name.";
+                }
+                $folder = trim(trim($value), '/');
+
+                return $folder === '' || TenantStorage::validFolder($folder)
+                    ? $folder
+                    : "\0Use letters, numbers, dots, hyphens and underscores, with / between folders.";
         }
         if (!is_string($value)) {
             return "\0Enter text.";

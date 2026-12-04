@@ -5,7 +5,7 @@ import { useAuth } from '../auth/useAuth'
 
 const SECTIONS = [
   { to: 'general', label: 'General', permission: PERMISSIONS.SETTINGS_VIEW },
-  { to: 'addresses', label: 'Addresses', permission: PERMISSIONS.SETTINGS_VIEW },
+  { to: 'locations', label: 'Locations', permission: PERMISSIONS.SETTINGS_VIEW },
   { to: 'regional', label: 'Regional', permission: PERMISSIONS.SETTINGS_VIEW },
   { to: 'storefront', label: 'Storefront', permission: PERMISSIONS.SETTINGS_VIEW },
   { to: 'integrations', label: 'Integrations', permission: PERMISSIONS.INTEGRATIONS_VIEW },

@@ -1,4 +1,4 @@
-import { Outlet, type RouteObject } from 'react-router'
+import { Navigate, Outlet, type RouteObject } from 'react-router'
 import { AuthProvider, RequireAuth, RequirePermission } from '../modules/auth/AuthContext'
 import { PERMISSIONS } from '../modules/auth/api'
 import { LoginPage } from '../modules/auth/LoginPage'
@@ -9,11 +9,12 @@ import {
   ResetPasswordPage,
 } from '../modules/auth/PasswordPages'
 import { DashboardPage } from '../modules/dashboard/DashboardPage'
+import { DesignPage } from '../modules/design/DesignPage'
 import { RolesPage } from '../modules/roles/RolesPage'
-import { AddressesPage } from '../modules/settings/AddressesPage'
 import { HistoryPage } from '../modules/settings/HistoryPage'
 import { IntegrationPage } from '../modules/settings/IntegrationPage'
 import { IntegrationsPage } from '../modules/settings/IntegrationsPage'
+import { LocationsPage } from '../modules/settings/LocationsPage'
 import { SettingsGroupPage } from '../modules/settings/SettingsGroupPage'
 import { SettingsIndex, SettingsLayout } from '../modules/settings/SettingsLayout'
 import { StaffPage } from '../modules/staff/StaffPage'
@@ -66,6 +67,14 @@ export const adminRoutes: RouteObject[] = [
                 ),
               },
               {
+                path: 'design',
+                element: (
+                  <RequirePermission permission={PERMISSIONS.DESIGN_VIEW}>
+                    <DesignPage />
+                  </RequirePermission>
+                ),
+              },
+              {
                 path: 'settings',
                 element: <SettingsLayout />,
                 children: [
@@ -73,7 +82,8 @@ export const adminRoutes: RouteObject[] = [
                   { path: 'general', element: <RequirePermission permission={PERMISSIONS.SETTINGS_VIEW}><SettingsGroupPage group="general" title="General" /></RequirePermission> },
                   { path: 'regional', element: <RequirePermission permission={PERMISSIONS.SETTINGS_VIEW}><SettingsGroupPage group="regional" title="Regional" /></RequirePermission> },
                   { path: 'storefront', element: <RequirePermission permission={PERMISSIONS.SETTINGS_VIEW}><SettingsGroupPage group="storefront" title="Storefront" /></RequirePermission> },
-                  { path: 'addresses', element: <RequirePermission permission={PERMISSIONS.SETTINGS_VIEW}><AddressesPage /></RequirePermission> },
+                  { path: 'locations', element: <RequirePermission permission={PERMISSIONS.SETTINGS_VIEW}><LocationsPage /></RequirePermission> },
+                  { path: 'addresses', element: <Navigate to="../locations" replace /> },
                   { path: 'history', element: <RequirePermission permission={PERMISSIONS.SETTINGS_VIEW}><HistoryPage /></RequirePermission> },
                   { path: 'integrations', element: <RequirePermission permission={PERMISSIONS.INTEGRATIONS_VIEW}><IntegrationsPage /></RequirePermission> },
                   { path: 'integrations/:code', element: <RequirePermission permission={PERMISSIONS.INTEGRATIONS_VIEW}><IntegrationPage /></RequirePermission> },

@@ -15,7 +15,7 @@ use Migrations\Migrations;
 use PDO;
 
 /**
- * Phase 03 tenant migrations are reversible: migrate -> rollback (all) -> migrate on a real
+ * Tenant migrations (Phases 03–05) are reversible: migrate -> rollback (all) -> migrate on a real
  * tenant database, and the roles are synced from code afterwards.
  */
 class TenantAuthSchemaTest extends TestCase
@@ -24,8 +24,8 @@ class TenantAuthSchemaTest extends TestCase
 
     private const TABLES = [
         'audit_events', 'business_addresses', 'customer_auth_tokens', 'customer_sessions', 'customers',
-        'integration_configurations', 'role_permissions', 'roles', 'site_settings', 'staff_auth_tokens',
-        'staff_sessions', 'staff_users',
+        'design_drafts', 'design_publications', 'integration_configurations', 'role_permissions', 'roles',
+        'site_settings', 'staff_auth_tokens', 'staff_sessions', 'staff_users', 'store_themes', 'storefront_assets',
     ];
 
     protected function tearDown(): void

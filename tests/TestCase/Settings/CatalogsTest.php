@@ -100,4 +100,44 @@ class CatalogsTest extends TestCase
         $this->assertStringContainsString('refused the sign-in', SmtpTester::describe(new SocketException('SMTP server did not accept the password.'), 'mail.x', 25));
         $this->assertSame('The mail server rejected the connection.', SmtpTester::describe(new RuntimeException('535 5.7.8 user=secret-user'), 'mail.x', 25));
     }
+
+    public function testEveryIntegrationPatternIsAValidRegex(): void
+    {
+        foreach (IntegrationCatalog::definitions() as $code => $definition) {
+            foreach ($definition['fields'] as $name => $field) {
+                if (isset($field['pattern'])) {
+                    set_error_handler(fn(): bool => true);
+                    try {
+                        $result = preg_match((string)$field['pattern'], '');
+                    } finally {
+                        restore_error_handler();
+                    }
+                    $this->assertNotFalse($result, "{$code}.{$name}");
+                }
+            }
+        }
+    }
+
+    public function testMediaStorageFieldsValidateStoreValues(): void
+    {
+        $settings = IntegrationCatalog::validateSettings('storage', [
+            'bucket' => 'my-store.media',
+            'region' => 'ap-south-1',
+            'folder' => '/a/b/',
+            'cdn_url' => 'https://cdn.example.com/img',
+        ], []);
+        $this->assertSame(['my-store.media', 'ap-south-1', 'a/b', 'https://cdn.example.com/img'], [
+            $settings['bucket'], $settings['region'], $settings['folder'], $settings['cdn_url'],
+        ]);
+        $this->assertSame('uuid-1', IntegrationCatalog::storeDefaults('storage', ['folder' => null], 'uuid-1')['folder']);
+        $this->assertSame('', IntegrationCatalog::storeDefaults('storage', ['folder' => ''], 'uuid-1')['folder']);
+        foreach (['bucket' => 'xn--bad', 'region' => 'south-1', 'folder' => 'a/../b', 'cdn_url' => 'https://x.test/<script>'] as $field => $value) {
+            try {
+                IntegrationCatalog::validateSettings('storage', [$field => $value], []);
+                $this->fail("{$field} accepted {$value}");
+            } catch (ApiException $e) {
+                $this->assertSame(422, $e->getCode());
+            }
+        }
+    }
 }

@@ -1,0 +1,30 @@
+{
+    "code": "terracotta",
+    "name": "Terracotta",
+    "description": "Warm cream and clay tones with a serif headline. Suits handmade, food and home goods.",
+    "tokens": {
+        "primary": "#a8461f",
+        "on_primary": "#ffffff",
+        "secondary": "#3f2a1d",
+        "on_secondary": "#fbf3e8",
+        "accent": "#8a5a00",
+        "background": "#fffbf5",
+        "surface": "#f6ede1",
+        "text": "#2b1d14",
+        "muted_text": "#6b5444",
+        "border": "#e6d6c2",
+        "link": "#94401c",
+        "header_bg": "#fffbf5",
+        "header_text": "#2b1d14",
+        "footer_bg": "#3f2a1d",
+        "footer_text": "#f6ede1",
+        "announcement_bg": "#a8461f",
+        "announcement_text": "#ffffff",
+        "success": "#3f7d3a",
+        "danger": "#b42318",
+        "heading_font": "old_style",
+        "body_font": "humanist",
+        "base_size": 17,
+        "heading_weight": "600"
+    }
+}

@@ -37,6 +37,12 @@ final class Permission
     public const INTEGRATIONS_VIEW = 'integrations.view';
     /** Phase 04: change integrations, replace/remove credentials, run connection tests. */
     public const INTEGRATIONS_MANAGE = 'integrations.manage';
+    /** Phase 05: see layouts, themes, the draft design and history; preview drafts and old versions. */
+    public const DESIGN_VIEW = 'design.view';
+    /** Phase 05: change the draft design, store themes and logo/favicon. */
+    public const DESIGN_MANAGE = 'design.manage';
+    /** Phase 05: publish the draft design (switch layout/theme) and roll back. */
+    public const DESIGN_PUBLISH = 'design.publish';
 
     /**
      * Route marker: any signed-in staff user (no specific permission).
@@ -87,6 +93,21 @@ final class Permission
                 'label' => 'Manage integrations',
                 'group' => 'Integrations',
                 'description' => 'Change integrations, replace or remove credentials and run connection tests.',
+            ],
+            self::DESIGN_VIEW => [
+                'label' => 'View store design',
+                'group' => 'Store design',
+                'description' => 'See layouts, themes, the draft design and history; preview them on the storefront.',
+            ],
+            self::DESIGN_MANAGE => [
+                'label' => 'Edit store design',
+                'group' => 'Store design',
+                'description' => 'Change the draft layout, its settings and colors; manage themes, logo and favicon.',
+            ],
+            self::DESIGN_PUBLISH => [
+                'label' => 'Publish store design',
+                'group' => 'Store design',
+                'description' => 'Publish the draft design to the live storefront and roll back to earlier versions.',
             ],
             self::STAFF_VIEW => [
                 'label' => 'View store admins',

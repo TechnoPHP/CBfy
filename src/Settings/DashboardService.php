@@ -44,9 +44,9 @@ final class DashboardService
             ];
             $checklist[] = [
                 'key' => 'address',
-                'label' => 'Add a business address',
+                'label' => 'Add your store locations',
                 'done' => $locator->get('BusinessAddresses')->find()->count() > 0,
-                'link' => '/settings/addresses',
+                'link' => '/settings/locations',
             ];
         }
         if ($can(Permission::INTEGRATIONS_VIEW)) {
@@ -58,6 +58,14 @@ final class DashboardService
                 'label' => 'Set up and test your store email (SMTP)',
                 'done' => $smtp !== null && $smtp->get('enabled') && $smtp->get('last_test_status') === 'ok',
                 'link' => '/settings/integrations/smtp',
+            ];
+        }
+        if ($can(Permission::DESIGN_VIEW)) {
+            $checklist[] = [
+                'key' => 'design',
+                'label' => 'Choose a layout and theme and publish your store design',
+                'done' => $locator->get('DesignPublications')->find()->count() > 0,
+                'link' => '/design',
             ];
         }
         if ($can(Permission::ROLES_VIEW)) {

@@ -83,7 +83,11 @@ final class IntegrationService
     {
         $definition = IntegrationCatalog::get($code);
         $row = $this->row($code);
-        $settings = IntegrationCatalog::validateSettings($code, [], $row !== null ? (array)$row->get('settings') : []);
+        $settings = IntegrationCatalog::storeDefaults(
+            $code,
+            IntegrationCatalog::validateSettings($code, [], $row !== null ? (array)$row->get('settings') : []),
+            TenantContextHolder::require()->uuid,
+        );
         $secretFields = $row !== null ? array_values((array)$row->get('secret_fields')) : [];
         $secrets = [];
         foreach ($definition['secrets'] as $name => $secret) {
@@ -142,7 +146,11 @@ final class IntegrationService
         if (!is_array($settingsInput)) {
             throw ApiException::validation(['settings' => ['Must be an object.']]);
         }
-        $settings = IntegrationCatalog::validateSettings($code, $settingsInput, $currentSettings);
+        $settings = IntegrationCatalog::storeDefaults(
+            $code,
+            IntegrationCatalog::validateSettings($code, $settingsInput, $currentSettings),
+            $tenant,
+        );
         $newSecrets = IntegrationCatalog::validateSecrets($code, $input['secrets'] ?? null);
         $enabled = array_key_exists('enabled', $input)
             ? $input['enabled']
@@ -163,7 +171,11 @@ final class IntegrationService
         }
 
         $changedSettings = [];
-        $before = IntegrationCatalog::validateSettings($code, [], $currentSettings);
+        $before = IntegrationCatalog::storeDefaults(
+            $code,
+            IntegrationCatalog::validateSettings($code, [], $currentSettings),
+            $tenant,
+        );
         foreach ($settings as $name => $value) {
             if (($before[$name] ?? null) !== $value) {
                 $changedSettings[$name] = ['from' => $before[$name] ?? null, 'to' => $value];
@@ -265,7 +277,11 @@ final class IntegrationService
             $recipient = null;
         }
         $row = $this->row($code);
-        $settings = IntegrationCatalog::validateSettings($code, [], $row !== null ? (array)$row->get('settings') : []);
+        $settings = IntegrationCatalog::storeDefaults(
+            $code,
+            IntegrationCatalog::validateSettings($code, [], $row !== null ? (array)$row->get('settings') : []),
+            $tenant,
+        );
         $secretFields = $row !== null ? array_values(array_map('strval', (array)$row->get('secret_fields'))) : [];
         $missing = IntegrationCatalog::missing($code, $settings, $secretFields);
         if ($missing !== []) {
@@ -296,6 +312,59 @@ final class IntegrationService
         ]);
 
         return ['result' => ['ok' => $result->ok, 'message' => $result->message], 'integration' => $this->get($code)];
+    }
+
+    /**
+     * The store's own media storage (Phase 05 Addendum A, P5-D8): settings + decrypted keys when
+     * the integration is enabled and complete; null otherwise (uploads are then blocked, P5-D9).
+     *
+     * @return array{settings: array<string, mixed>, secrets: array<string, string>}|null
+     */
+    public function mediaStorage(): ?array
+    {
+        $settings = $this->mediaSettings();
+        if ($settings === null) {
+            return null;
+        }
+        $tenant = TenantContextHolder::require()->uuid;
+        $row = $this->row(IntegrationCatalog::STORAGE);
+        try {
+            $secrets = $row !== null && $row->get('secrets_enc') !== null
+                ? $this->secrets->open($tenant, IntegrationCatalog::STORAGE, (string)$row->get('secrets_enc'))
+                : [];
+        } catch (SecretStoreException) {
+            Log::error('Media storage keys could not be opened', ['tenant_uuid' => $tenant]);
+
+            return null;
+        }
+        if (($secrets['access_key_id'] ?? '') === '' || ($secrets['secret_access_key'] ?? '') === '') {
+            return null;
+        }
+
+        return ['settings' => $settings, 'secrets' => $secrets];
+    }
+
+    /**
+     * Non-secret media storage settings when enabled and complete (e.g. for the storefront CSP).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function mediaSettings(): ?array
+    {
+        $row = $this->row(IntegrationCatalog::STORAGE);
+        if ($row === null || !$row->get('enabled')) {
+            return null;
+        }
+        $settings = IntegrationCatalog::storeDefaults(
+            IntegrationCatalog::STORAGE,
+            IntegrationCatalog::validateSettings(IntegrationCatalog::STORAGE, [], (array)$row->get('settings')),
+            TenantContextHolder::require()->uuid,
+        );
+        $secretFields = array_values(array_map('strval', (array)$row->get('secret_fields')));
+
+        return IntegrationCatalog::missing(IntegrationCatalog::STORAGE, $settings, $secretFields) === []
+            ? $settings
+            : null;
     }
 
     /**

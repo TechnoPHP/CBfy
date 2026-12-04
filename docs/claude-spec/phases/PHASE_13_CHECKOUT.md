@@ -45,6 +45,8 @@ Phases 07–12; integrate pricing, discount, promotion and tax services.
 ### Financial rules
 Backend recalculates all totals. Coordinate product pricing, customer pricing, discounts, shipping, tax and final payable amount. Tax treatment of discounts/shipping must follow jurisdiction/provider rules; do not impose one universal formula.
 
+**CR-02 (recorded 2026-12-04):** offer "Collect in store" at the store's active locations with `pickup_available` (Settings → Locations, Phase 05 Addendum A, table `business_addresses`), showing their opening hours. See `docs/IMPLEMENTATION/CHANGE_REQUESTS.md`.
+
 ### Acceptance criteria
 - Tampered browser totals are ignored/rejected.
 - Cart recalculates when product, price, discount, tax or shipping changes.

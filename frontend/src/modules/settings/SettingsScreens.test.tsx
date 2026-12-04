@@ -182,23 +182,83 @@ describe('Settings screens', () => {
     expect(screen.getByText('Password is not set.')).toBeInTheDocument()
   })
 
-  it('shows the platform storage values read-only', async () => {
+  it('media storage is the own S3 of the store, with write-only keys (Addendum A)', async () => {
     const storage = {
       ...smtp(false),
       code: 'storage',
       label: 'Media storage (S3)',
-      secrets: {},
-      fields: { delivery: { type: 'enum', label: 'Delivery', options: { public: 'Public URL', signed: 'Signed links' } } },
-      settings: { delivery: 'public' },
-      read_only: { bucket: 'platform-bucket', region: 'us-east-1', folder: 'uuid-1/', cdn_url: null, configured_on_server: true },
+      description: 'Your own Amazon S3 bucket for all store images.',
+      fields: {
+        bucket: { type: 'pattern', label: 'Bucket', required: true },
+        region: { type: 'pattern', label: 'Region', required: true },
+        folder: { type: 'folder', label: 'Folder in the bucket (empty = bucket root)' },
+      },
+      settings: { bucket: 'alpha-media', region: 'ap-south-1', folder: 'uuid-1' },
+      secrets: {
+        access_key_id: { label: 'AWS access key ID', configured: true },
+        secret_access_key: { label: 'AWS secret access key', configured: true },
+      },
+      read_only: {},
     }
-    const server = fakeServer({ 'GET /admin/auth/me': () => ok({ user: owner }), 'GET /admin/integrations/storage': () => ok(storage) })
+    const server = fakeServer({
+      'GET /admin/auth/me': () => ok({ user: owner }),
+      'GET /admin/integrations/storage': () => ok(storage),
+      'PUT /admin/integrations/storage': () => ok(storage),
+    })
     vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
     renderAt('/settings/integrations/storage')
-    expect(await screen.findByText('platform-bucket')).toBeInTheDocument()
-    expect(screen.getByText('uuid-1/')).toBeInTheDocument()
-    expect(screen.getByText('not set on the server')).toBeInTheDocument()
-    expect(screen.queryByLabelText(/bucket/i)).not.toBeInTheDocument()
+
+    expect(await screen.findByLabelText('Bucket')).toHaveValue('alpha-media')
+    expect(screen.getByText('Recommended AWS permissions')).toBeInTheDocument()
+    const secret = screen.getByLabelText('AWS secret access key')
+    expect(secret).toHaveValue('')
+    expect(secret).toHaveAttribute('type', 'password')
+    expect(screen.queryByText(/Images already uploaded stay/)).not.toBeInTheDocument()
+
+    await userEvent.clear(screen.getByLabelText('Bucket'))
+    await userEvent.type(screen.getByLabelText('Bucket'), 'new-bucket')
+    expect(screen.getByText(/Images already uploaded stay in the current bucket/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Saved.')
+    expect(server.calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ settings: { bucket: 'new-bucket' }, secrets: {} })
+  })
+
+  it('manages locations with opening hours and storefront choices (Addendum A)', async () => {
+    const office = {
+      id: 1, label: 'Head office', type: 'registered', line1: '1 MG Road', line2: null, city: 'Pune', region: null,
+      postal_code: null, country_code: 'IN', phone: null, email: null, latitude: null, longitude: null, opening_hours: null,
+      is_primary: true, show_in_footer: true, show_in_locator: false, pickup_available: false, is_active: true,
+    }
+    const server = fakeServer({
+      'GET /admin/auth/me': () => ok({ user: owner }),
+      'GET /admin/settings': () => ok(settingsPayload()),
+      'GET /admin/settings/addresses': () => ok([office]),
+      'POST /admin/settings/addresses': () => ({ status: 201, body: { data: { ...office, id: 2 }, meta: {} } }),
+    })
+    vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
+    renderAt('/settings/locations')
+
+    expect(await screen.findByText('Head office')).toBeInTheDocument()
+    expect(screen.getByText('Footer')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Add a location' }))
+    await userEvent.type(screen.getByLabelText(/Name of this location/), 'KP shop')
+    await userEvent.type(screen.getByLabelText(/Address line 1/), 'Lane 5')
+    await userEvent.type(screen.getByLabelText(/^City/), 'Pune')
+    await userEvent.type(screen.getByLabelText('Latitude'), '18.5362')
+    await userEvent.type(screen.getByLabelText('Longitude'), '73.8939')
+    expect(screen.getByRole('link', { name: 'Check the pin in Google Maps' })).toHaveAttribute('href', 'https://www.google.com/maps?q=18.5362%2C73.8939')
+    await userEvent.click(screen.getByLabelText('Show opening hours'))
+    await userEvent.click(screen.getByLabelText('Show on the “Our stores” page'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save location' }))
+    expect(await screen.findByText('Location saved.')).toBeInTheDocument()
+
+    const body = server.calls.find((c) => c.method === 'POST')?.body as Record<string, unknown>
+    expect(body).toMatchObject({
+      label: 'KP shop', type: 'store', latitude: '18.5362', longitude: '73.8939',
+      show_in_locator: true, show_in_footer: false, is_active: true,
+    })
+    expect((body.opening_hours as { days: Record<string, unknown> }).days.sun).toBeNull()
+    expect((body.opening_hours as { days: Record<string, unknown> }).days.mon).toEqual({ open: '09:00', close: '18:00' })
   })
 
   it('dashboard shows the setup checklist', async () => {
