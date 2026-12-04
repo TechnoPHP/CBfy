@@ -74,3 +74,15 @@ Full design: [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md). Security-relevant poi
 - **Audit log** per store (`audit_events`): logins, failures, lockouts, password and invitation events, role/status changes; never passwords or tokens.
 - **Email**: production must use `MAIL_TRANSPORT=smtp`; the development file transport writes `.eml` files with live single-use links to `tmp/mail/` (never enable it in production).
 - **No login on the platform host.** Not yet: MFA/SSO (Phase 25), API tokens (21/24).
+
+## 11. Store settings & integration secrets — Implemented (Phase 04)
+
+Full design: [STORE_SETTINGS.md](STORE_SETTINGS.md).
+
+- Store integration secrets (e.g. SMTP password) are **encrypted in the store's database** with XChaCha20-Poly1305; the key `TENANT_SETTINGS_KEY` is in the server environment only; ciphertext is bound to the store uuid and integration (copying it to another store makes it unusable). Behind a `SecretStore` interface for a future secrets manager.
+- Secrets are **write-only**: never returned to the browser, never logged, never in audit events (only "replaced/removed" + field name), never in exception messages; tests scan responses, logs and audit rows.
+- Connection tests run server-side, are rate-limited (5 / 10 min / integration / store) and return safe messages (no raw server responses).
+- **Media storage**: one platform bucket, server credentials only (IAM role or server env); each store writes only under `<store uuid>/` through `TenantStorage`, which refuses path traversal; store admins cannot change bucket or folder.
+- Google Maps keys are **browser keys** (public; restrict by HTTP referrer + API in Google Cloud); Google Analytics uses public IDs and loads only after consent by default; nothing is injected into admin pages.
+- Store email uses the store's SMTP only when enabled and tested; a failure there is shown on the integration (no silent re-send from the platform address).
+- New permissions `settings.*`, `integrations.*` are grantable by the Super Admin (P4-D4).

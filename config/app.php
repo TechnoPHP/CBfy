@@ -161,6 +161,8 @@ return [
             'register_ip' => [10, 3600],
             'register_email' => [3, 3600],
             'token_ip' => [20, 900],
+            // Phase 04: integration connection tests, per integration per store.
+            'integration_test' => [5, 600],
         ],
         'tokenTtl' => [
             'invitation' => 259200,
@@ -170,6 +172,35 @@ return [
         'password' => [
             'minLength' => 12,
             'maxLength' => 200,
+        ],
+    ],
+
+    /*
+     * Store settings & integrations (Phase 04, docs/STORE_SETTINGS.md).
+     *
+     * - secretsKey: base64 32-byte key that encrypts store integration secrets (SMTP password, …)
+     *   in each store's database (decision P4-D1). Separate from TENANT_CREDENTIALS_KEY.
+     *   Losing it makes stored secrets unreadable; keep it in the secrets manager.
+     * Connection tests are rate-limited by Auth.limits.integration_test (5 per 10 min).
+     */
+    'StoreSettings' => [
+        'secretsKeyId' => env('TENANT_SETTINGS_KEY_ID', 'v1'),
+        'secretsKey' => env('TENANT_SETTINGS_KEY', null),
+    ],
+
+    /*
+     * Platform media storage (Phase 04, decisions P4-D2/P4-D3): ONE platform bucket; every store
+     * writes only under "<store uuid>/". Store admins see these values read-only. AWS credentials
+     * come from the server (IAM role, or AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY), never from
+     * store settings.
+     */
+    'Storage' => [
+        's3' => [
+            'bucket' => env('STORAGE_S3_BUCKET', null),
+            'region' => env('STORAGE_S3_REGION', 'us-east-1'),
+            'cdnUrl' => env('STORAGE_CDN_URL', null),
+            'key' => env('AWS_ACCESS_KEY_ID', null),
+            'secret' => env('AWS_SECRET_ACCESS_KEY', null),
         ],
     ],
 

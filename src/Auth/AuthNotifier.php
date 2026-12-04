@@ -3,10 +3,14 @@ declare(strict_types=1);
 
 namespace App\Auth;
 
+use App\Error\ApiException;
 use App\Mailer\AuthMailer;
+use App\Settings\Integration\IntegrationCatalog;
+use App\Settings\Integration\IntegrationService;
 use App\Tenancy\TenantContextHolder;
 use Cake\Core\Configure;
 use Cake\Log\Log;
+use Cake\Mailer\Transport\SmtpTransport;
 use SensitiveParameter;
 use Throwable;
 
@@ -16,9 +20,20 @@ use Throwable;
  *
  * Sending is synchronous for now (a queue comes with Phase 23). A failure is logged without
  * the link and never fails the request: endpoints that answer 202 still answer 202.
+ *
+ * Phase 04 (P4-D5): when the store's SMTP integration is enabled and its last test passed, every
+ * email goes through it, from the store's address; otherwise the platform default transport.
  */
 final class AuthNotifier
 {
+    /**
+     * @param \App\Settings\Integration\IntegrationService|null $integrations Store integrations
+     *   (store SMTP, Phase 04); null = built from configuration when first needed.
+     */
+    public function __construct(private readonly ?IntegrationService $integrations = null)
+    {
+    }
+
     /** SPA / storefront paths that read #token=... */
     public const STAFF_ACCEPT_INVITATION = '/admin/accept-invitation';
     public const STAFF_RESET_PAGE = '/admin/reset-password';
@@ -124,16 +139,48 @@ final class AuthNotifier
      */
     private function send(string $action, array $args): bool
     {
+        $mailer = new AuthMailer();
+        $viaStore = false;
+        $integrations = $this->integrations ?? IntegrationService::default();
         try {
-            (new AuthMailer())->send($action, $args);
+            // Phase 04 (decision P4-D5): the store's SMTP when enabled and its last test passed.
+            try {
+                $smtp = $integrations->activeSmtp();
+            } catch (ApiException $e) {
+                throw $e;
+            } catch (Throwable $e) {
+                // Store SMTP cannot be active (e.g. store not migrated yet): platform default.
+                Log::warning('Store SMTP lookup failed; using the platform mail transport', ['cause' => $e::class]);
+                $smtp = null;
+            }
+            if ($smtp !== null) {
+                $config = $smtp['transport'];
+                unset($config['className']);
+                $mailer->setTransport(new SmtpTransport($config));
+                $mailer->setFrom($smtp['from_email'], $smtp['from_name']);
+                if ($smtp['reply_to'] !== null) {
+                    $mailer->setReplyTo($smtp['reply_to']);
+                }
+                $viaStore = true;
+            }
+            $mailer->send($action, $args);
 
             return true;
         } catch (Throwable $e) {
             Log::error('Authentication email could not be sent', [
                 'mail' => $action,
                 'tenant_uuid' => TenantContextHolder::current()?->uuid,
+                'via_store_smtp' => $viaStore,
                 'cause' => $e::class,
             ]);
+            if ($viaStore || $e instanceof ApiException) {
+                // No silent fallback to the platform address: show the failure on the integration.
+                try {
+                    $integrations->markSendFailure(IntegrationCatalog::SMTP);
+                } catch (Throwable) {
+                    // Nothing more to do; already logged.
+                }
+            }
 
             return false;
         }

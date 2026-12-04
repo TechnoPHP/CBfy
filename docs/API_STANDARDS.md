@@ -168,3 +168,23 @@ Design: [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md).
 | POST | `/auth/password/forgot`, `/auth/password/reset` | public | as for store admins |
 
 **Platform super admin** — `/api/internal/v1/tenants/{uuid}/staff…` and `/roles` (platform host, HMAC + signed `X-Platform-Actor`): [REGISTRY_CONTRACT.md §12](REGISTRY_CONTRACT.md).
+
+## 11. Endpoints (Phase 04) — store settings & integrations
+
+Design: [STORE_SETTINGS.md](STORE_SETTINGS.md). Store host, `/api/v1/admin`, staff session + CSRF.
+
+| Method | Path | `_permission` | Response |
+|---|---|---|---|
+| GET | `/dashboard` | authenticated | `{store: {name, host, storefront_status, currency, timezone}, checklist: [{key, label, done, link}]}` (items filtered by the admin's permissions) |
+| GET | `/settings` | `settings.view` | `{values: {general, regional, storefront}, fields: {...}, options: {locales, timezones, currencies, countries, storefront_statuses}}` |
+| PATCH | `/settings` | `settings.manage` | `{general?: {...}, regional?: {...}, storefront?: {...}}` → same as GET · 422 with field keys `group.key` (unknown keys refused) |
+| GET | `/settings/history?page=&per_page=` | `settings.view` | settings / address / integration audit events, newest first, `meta.pagination` |
+| GET / POST | `/settings/addresses` | view / manage | list · 201 `{id, label, type, line1, line2, city, region, postal_code, country_code, phone, is_primary}` |
+| PATCH / DELETE | `/settings/addresses/{id}` | `settings.manage` | 200 · 422 (e.g. un-setting the primary) · 404 |
+| GET | `/integrations` | `integrations.view` | every integration (as below) + `meta.upcoming` |
+| GET | `/integrations/{code}` | `integrations.view` | `{code, label, description, testable, enabled, status, environment, settings, fields, secrets: {name: {label, configured}}, read_only, missing, last_test}` — **never secret values** |
+| PUT | `/integrations/{code}` | `integrations.manage` | `{enabled?, settings?, secrets?}` (secrets write-only; empty = keep) · 422 (incomplete when enabling, unknown field/credential) · 503 when the server has no `TENANT_SETTINGS_KEY` |
+| POST | `/integrations/{code}/test` | `integrations.manage` | `{recipient?}` → `{result: {ok, message}, integration}` · 409 not testable · 422 incomplete · 429 + `Retry-After` (5 / 10 min) |
+| DELETE | `/integrations/{code}/credential` | `integrations.manage` | secrets removed, integration disabled |
+
+`GET /api/v1/tenant` (public) also returns `storefront: {status: "open"|"maintenance", maintenance_message}` (message only in maintenance).

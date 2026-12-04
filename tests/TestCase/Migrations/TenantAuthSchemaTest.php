@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Migrations;
 
+use App\Auth\Permission;
 use App\Tenancy\TenantMigrator;
 use App\Test\TestSuite\TestTenants;
 use Cake\Cache\Cache;
@@ -22,8 +23,9 @@ class TenantAuthSchemaTest extends TestCase
     protected array $fixtures = ['app.Tenants', 'app.TenantDomains'];
 
     private const TABLES = [
-        'audit_events', 'customer_auth_tokens', 'customer_sessions', 'customers', 'role_permissions', 'roles',
-        'staff_auth_tokens', 'staff_sessions', 'staff_users',
+        'audit_events', 'business_addresses', 'customer_auth_tokens', 'customer_sessions', 'customers',
+        'integration_configurations', 'role_permissions', 'roles', 'site_settings', 'staff_auth_tokens',
+        'staff_sessions', 'staff_users',
     ];
 
     protected function tearDown(): void
@@ -75,7 +77,12 @@ class TenantAuthSchemaTest extends TestCase
         $this->assertSame(self::TABLES, $this->tables($pdo));
         $this->assertSame(1, (int)$pdo->query('SELECT COUNT(*) FROM roles')->fetchColumn(), 'only Super Admin is built in');
         $this->assertSame(
-            ['account.self', 'audit.view', 'roles.manage', 'roles.view', 'staff.manage', 'staff.view'],
+            (function (): array {
+                $all = Permission::all();
+                sort($all);
+
+                return $all;
+            })(),
             $pdo->query(
                 "SELECT rp.permission FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.code = 'super_admin' ORDER BY 1",
             )->fetchAll(PDO::FETCH_COLUMN),
@@ -84,6 +91,6 @@ class TenantAuthSchemaTest extends TestCase
         // Idempotent role sync.
         TestTenants::migrate(TestTenants::BETA);
         $this->assertSame(1, (int)$pdo->query('SELECT COUNT(*) FROM roles')->fetchColumn());
-        $this->assertSame(6, (int)$pdo->query('SELECT COUNT(*) FROM role_permissions')->fetchColumn());
+        $this->assertSame(count(Permission::all()), (int)$pdo->query('SELECT COUNT(*) FROM role_permissions')->fetchColumn());
     }
 }

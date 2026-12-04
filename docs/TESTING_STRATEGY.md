@@ -51,3 +51,10 @@ CI (`.github/workflows/ci.yml`) runs all of the above on every push/PR, with MyS
 - Move time with `travel($seconds)` (the clock is frozen per test run; it is reset in `tearDown`).
 - Cake's `enableCsrfToken()` only adds the token to form data, not to a header: JSON API tests must use `call()`.
 - For every new permission: one allowed-role test and one denied-role test, plus the route's `_permission` (checked by `AuthRoutesTest`).
+
+## 6. Settings & integrations tests (Phase 04)
+
+- `SettingsApiTest` / `IntegrationsApiTest` extend `AuthTestCase` (real test stores; the new tables are emptied per test).
+- Replace connection testers with fakes through the container: `$this->mockService(SmtpTester::class, fn() => new class (...) extends SmtpTester { ... })` — no real SMTP/AWS in tests. `TenantStorage` is unit-tested with the AWS SDK `MockHandler`.
+- Every secret-handling test asserts the plain value **and** the ciphertext are absent from the response, the audit rows and the captured logs.
+- MySQL JSON columns may re-order keys: compare decoded JSON with `assertEquals`.

@@ -33,3 +33,6 @@ Running record of Phase 04 (tenant administration & store configuration) plannin
 
 ## Plan written (2026-12-03)
 - `PHASE_04_PLAN.md`. **Awaiting user approval. No code written.**
+
+## Approval (2026-12-03)
+- User: "approved". Plan approved as a whole, including the `aws/aws-sdk-php` dependency and the §9 defaults. Implementation starts; progress in [PHASE_04_IMPLEMENTATION_LOG.md](PHASE_04_IMPLEMENTATION_LOG.md).

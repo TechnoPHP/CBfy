@@ -19,6 +19,14 @@ use App\Service\Auth\StaffAccountService;
 use App\Service\Health\DatabaseHealthCheck;
 use App\Service\Health\HealthCheckService;
 use App\Service\Health\TenantDatabaseHealthCheck;
+use App\Settings\AddressService;
+use App\Settings\DashboardService;
+use App\Settings\Integration\IntegrationService;
+use App\Settings\Integration\SmtpTester;
+use App\Settings\Integration\StorageTester;
+use App\Settings\Secret\EncryptedSecretStore;
+use App\Settings\Secret\SecretStore;
+use App\Settings\SettingsService;
 use App\Tenancy\CredentialCipher;
 use App\Tenancy\Registry\CachedTenantRegistry;
 use App\Tenancy\Registry\DatabaseTenantRegistry;
@@ -153,7 +161,20 @@ class Application extends BaseApplication
         $container->add(IdentityLoader::class);
         $container->add(TokenService::class);
         $container->add(AuditLogger::class);
-        $container->add(AuthNotifier::class);
+        // Store settings & integrations (Phase 04).
+        $container->addShared(SecretStore::class, fn(): SecretStore => EncryptedSecretStore::fromConfig());
+        $container->add(SmtpTester::class);
+        $container->add(StorageTester::class);
+        $container->add(IntegrationService::class)
+            ->addArgument(SecretStore::class)
+            ->addArgument(AuditLogger::class)
+            ->addArgument(RateLimiter::class)
+            ->addArgument(SmtpTester::class)
+            ->addArgument(StorageTester::class);
+        $container->add(SettingsService::class)->addArgument(AuditLogger::class);
+        $container->add(AddressService::class)->addArgument(AuditLogger::class);
+        $container->add(DashboardService::class)->addArgument(SettingsService::class);
+        $container->add(AuthNotifier::class)->addArgument(IntegrationService::class);
         $container->add(RateLimiter::class, fn(): RateLimiter => new RateLimiter('rate_limit'));
         $container->add(LoginService::class)
             ->addArgument(RateLimiter::class)

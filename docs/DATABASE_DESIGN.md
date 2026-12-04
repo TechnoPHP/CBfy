@@ -159,3 +159,25 @@ Same pattern: `uuid`, `email` (unique, lowercase), `first_name`, `last_name`, `p
 | metadata | JSON NULL | never secrets (filtered by `AuditLogger`) |
 
 Append-only by convention (the application never updates or deletes rows). Retention policy: to be decided before production (likely Phase 25).
+
+## 7. Tenant database tables — Implemented, Phase 04
+
+Design: [STORE_SETTINGS.md](STORE_SETTINGS.md).
+
+### `site_settings`
+`id`, `setting_group` VARCHAR(50), `setting_key` VARCHAR(100), `setting_value` JSON NULL, timestamps; **UNIQUE** (`setting_group`, `setting_key`). Non-secret values only; allowed keys defined by `App\Settings\SettingsCatalog`.
+
+### `business_addresses`
+`id`, `label`, `type` (`registered|warehouse|pickup|other`), `line1`, `line2`, `city`, `region`, `postal_code`, `country_code` CHAR(2) ISO 3166-1, `phone`, `is_primary` (exactly one while any exist, kept by `AddressService`), timestamps.
+
+### `integration_configurations`
+| Column | Notes |
+|---|---|
+| `integration_code` | UNIQUE (`storage`, `smtp`, `google_maps`, `google_analytics`, later phases add more) |
+| `enabled`, `environment` (`development|staging|production`), `status` (`not_configured|configured|error`) | |
+| `settings` JSON | validated non-secret configuration |
+| `secrets_enc` TEXT NULL | sealed secrets (`v1:` + XChaCha20-Poly1305, bound to store uuid + code); never returned |
+| `secret_fields` JSON | names of the secrets that are set |
+| `last_tested_at`, `last_test_status` (`ok|failed`), `last_test_message` | safe text only |
+
+Configuration history uses `audit_events` (`settings.updated`, `address.*`, `integration.updated|secret_replaced|secret_removed|tested`).

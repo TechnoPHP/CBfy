@@ -51,7 +51,11 @@ class TenantHttpTest extends TestCase
         $this->get("http://{$alpha['host']}/api/v1/tenant");
         $this->assertResponseCode(200);
         $this->assertSame(
-            ['display_name' => 'Alpha Test Store', 'status' => 'active', 'host' => $alpha['host'], 'primary_host' => $alpha['host']],
+            [
+                'display_name' => 'Alpha Test Store', 'status' => 'active', 'host' => $alpha['host'], 'primary_host' => $alpha['host'],
+                // Phase 04: the store's own storefront switch.
+                'storefront' => ['status' => 'open', 'maintenance_message' => null],
+            ],
             $this->json()['data'],
         );
         $this->assertNoDatabaseDetails();

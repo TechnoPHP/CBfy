@@ -1,0 +1,47 @@
+import { PERMISSIONS } from '../modules/auth/api'
+
+/**
+ * Admin navigation (Phase 04): one list, each item with the permission it needs (any of
+ * `anyOf`). Hiding items is a convenience; the server checks every request.
+ */
+export interface NavItem {
+  to: string
+  label: string
+  /** Shown when the user has at least one of these; omitted = every signed-in admin. */
+  anyOf?: string[]
+}
+
+export interface NavSection {
+  title: string | null
+  items: NavItem[]
+}
+
+export const NAVIGATION: NavSection[] = [
+  { title: null, items: [{ to: '/', label: 'Dashboard' }] },
+  {
+    title: 'Team',
+    items: [
+      { to: '/staff', label: 'Store admins', anyOf: [PERMISSIONS.STAFF_VIEW] },
+      { to: '/roles', label: 'Roles', anyOf: [PERMISSIONS.ROLES_VIEW] },
+    ],
+  },
+  {
+    title: 'Store',
+    items: [
+      {
+        to: '/settings',
+        label: 'Settings',
+        anyOf: [PERMISSIONS.SETTINGS_VIEW, PERMISSIONS.INTEGRATIONS_VIEW],
+      },
+      { to: '/system', label: 'System status' },
+    ],
+  },
+]
+
+/** Sections with only the items this user may see (empty sections removed). */
+export function visibleNavigation(can: (permission: string) => boolean): NavSection[] {
+  return NAVIGATION.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => item.anyOf === undefined || item.anyOf.some(can)),
+  })).filter((section) => section.items.length > 0)
+}

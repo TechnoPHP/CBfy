@@ -7,7 +7,7 @@ CakePHP 5.4 backend, React 19 + TypeScript + Bootstrap 5.3 frontend, MySQL 8.4, 
 - Phase briefs: [docs/claude-spec/phases/](docs/claude-spec/phases/)
 - Progress: [docs/IMPLEMENTATION/PHASE_TRACKER.md](docs/IMPLEMENTATION/PHASE_TRACKER.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · API: [docs/API_STANDARDS.md](docs/API_STANDARDS.md) · Security: [docs/SECURITY.md](docs/SECURITY.md)
-- Tenancy: [docs/TENANT_ARCHITECTURE.md](docs/TENANT_ARCHITECTURE.md) · Sign-in & permissions: [docs/AUTH_ARCHITECTURE.md](docs/AUTH_ARCHITECTURE.md) · Onboarding contract: [docs/REGISTRY_CONTRACT.md](docs/REGISTRY_CONTRACT.md) · Dependencies: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
+- Tenancy: [docs/TENANT_ARCHITECTURE.md](docs/TENANT_ARCHITECTURE.md) · Sign-in & permissions: [docs/AUTH_ARCHITECTURE.md](docs/AUTH_ARCHITECTURE.md) · Store settings: [docs/STORE_SETTINGS.md](docs/STORE_SETTINGS.md) · Onboarding contract: [docs/REGISTRY_CONTRACT.md](docs/REGISTRY_CONTRACT.md) · Dependencies: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
 
 ## Quick start (local)
 

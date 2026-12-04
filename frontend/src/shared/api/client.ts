@@ -15,6 +15,14 @@ export interface ApiMeta {
   [key: string]: unknown
 }
 
+/** `meta.pagination` of list responses (docs/API_STANDARDS.md). */
+export interface Pagination {
+  page: number
+  per_page: number
+  total: number
+  total_pages: number
+}
+
 export interface ApiSuccess<T> {
   data: T
   meta: ApiMeta

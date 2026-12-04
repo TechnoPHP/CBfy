@@ -140,6 +140,65 @@ return function (RouteBuilder $routes): void {
                     '/permissions',
                     ['controller' => 'Roles', 'action' => 'permissions', '_permission' => Permission::ROLES_VIEW],
                 );
+
+                // Phase 04: dashboard, store settings, addresses, integrations.
+                $admin->connect('/dashboard', ['controller' => 'Dashboard', 'action' => 'index', '_permission' => $signedIn]);
+                $admin->connect(
+                    '/settings',
+                    ['controller' => 'Settings', 'action' => 'index', '_method' => 'GET', '_permission' => Permission::SETTINGS_VIEW],
+                );
+                $admin->connect(
+                    '/settings',
+                    ['controller' => 'Settings', 'action' => 'update', '_method' => 'PATCH', '_permission' => Permission::SETTINGS_MANAGE],
+                );
+                $admin->connect(
+                    '/settings/history',
+                    ['controller' => 'Settings', 'action' => 'history', '_permission' => Permission::SETTINGS_VIEW],
+                );
+                $admin->connect(
+                    '/settings/addresses',
+                    ['controller' => 'Addresses', 'action' => 'index', '_method' => 'GET', '_permission' => Permission::SETTINGS_VIEW],
+                );
+                $admin->connect(
+                    '/settings/addresses',
+                    ['controller' => 'Addresses', 'action' => 'add', '_method' => 'POST', '_permission' => Permission::SETTINGS_MANAGE],
+                );
+                $addressId = ['pass' => ['id'], 'id' => '[0-9]{1,10}'];
+                $admin->connect(
+                    '/settings/addresses/{id}',
+                    ['controller' => 'Addresses', 'action' => 'edit', '_method' => 'PATCH', '_permission' => Permission::SETTINGS_MANAGE],
+                    $addressId,
+                );
+                $admin->connect(
+                    '/settings/addresses/{id}',
+                    ['controller' => 'Addresses', 'action' => 'delete', '_method' => 'DELETE', '_permission' => Permission::SETTINGS_MANAGE],
+                    $addressId,
+                );
+                $integration = ['pass' => ['code'], 'code' => '[a-z0-9_]{1,50}'];
+                $admin->connect(
+                    '/integrations',
+                    ['controller' => 'Integrations', 'action' => 'index', '_permission' => Permission::INTEGRATIONS_VIEW],
+                );
+                $admin->connect(
+                    '/integrations/{code}',
+                    ['controller' => 'Integrations', 'action' => 'view', '_method' => 'GET', '_permission' => Permission::INTEGRATIONS_VIEW],
+                    $integration,
+                );
+                $admin->connect(
+                    '/integrations/{code}',
+                    ['controller' => 'Integrations', 'action' => 'update', '_method' => 'PUT', '_permission' => Permission::INTEGRATIONS_MANAGE],
+                    $integration,
+                );
+                $admin->connect(
+                    '/integrations/{code}/test',
+                    ['controller' => 'Integrations', 'action' => 'test', '_permission' => Permission::INTEGRATIONS_MANAGE],
+                    $integration,
+                );
+                $admin->connect(
+                    '/integrations/{code}/credential',
+                    ['controller' => 'Integrations', 'action' => 'removeCredential', '_permission' => Permission::INTEGRATIONS_MANAGE],
+                    $integration,
+                );
                 $admin->connect(
                     '/audit-events',
                     ['controller' => 'AuditEvents', 'action' => 'index', '_permission' => Permission::AUDIT_VIEW],

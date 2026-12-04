@@ -120,6 +120,8 @@ Code: `config/routes.php` (scopes and middleware), `src/Auth/AuthServiceProvider
   | `roles.manage` | create, change, reset and delete roles |
   | `audit.view` | read the audit log |
   | `account.self` | own account (every active admin) |
+  | `settings.view`, `settings.manage` | see / change store settings, addresses, storefront status, history (Phase 04; grantable) |
+  | `integrations.view`, `integrations.manage` | see / change integrations, replace or remove credentials, run tests (Phase 04; grantable) |
 
 - **Reserved permissions**: `staff.view`, `staff.manage`, `roles.view`, `roles.manage` and `audit.view` belong **only** to **Super Admin (Owner)**. `RoleCatalog` and `RoleService` refuse them for any other role (422), and tests enforce it.
 - **Only Super Admin (Owner) is built in** (Addendum B, decision P3-D12). It always has every permission and is locked (never edited or deleted). `RoleCatalog` defines it; `RoleCatalog::sync()` (after every tenant migration) keeps it complete.

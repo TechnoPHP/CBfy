@@ -102,3 +102,7 @@ erDiagram
 ```
 
 `audit_events.actor_ref` / `target_id` are deliberately not foreign keys: the log must survive the accounts it mentions and can name actors from outside the store (the platform super admin).
+
+## Tenant database (Phase 04)
+
+`site_settings`, `business_addresses` and `integration_configurations` are standalone (no foreign keys): settings and integrations are keyed by code; their history is in `audit_events` (`target_type` `settings` / `address` / `integration`, `target_id` = id or integration code).

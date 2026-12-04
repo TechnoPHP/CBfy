@@ -17,6 +17,10 @@ export const PERMISSIONS = {
   ROLES_VIEW: 'roles.view',
   ROLES_MANAGE: 'roles.manage',
   AUDIT_VIEW: 'audit.view',
+  SETTINGS_VIEW: 'settings.view',
+  SETTINGS_MANAGE: 'settings.manage',
+  INTEGRATIONS_VIEW: 'integrations.view',
+  INTEGRATIONS_MANAGE: 'integrations.manage',
 } as const
 
 const BASE = '/admin/auth'

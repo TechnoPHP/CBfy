@@ -1,6 +1,6 @@
 # Phase 04 — Implementation Plan: Store Administration & Site Settings
 
-**Status:** Draft, awaiting approval. No code written.
+**Status:** **Approved** by the user 2026-12-03 (incl. the §12 dependency and §9 defaults).
 
 **Inputs:**
 - `MASTER_REQUIREMENTS.md`

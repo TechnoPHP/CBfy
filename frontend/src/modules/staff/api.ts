@@ -1,4 +1,4 @@
-import { apiGet, apiPatch, apiPost } from '../../shared/api/client'
+import { apiGet, apiPatch, apiPost, type Pagination } from '../../shared/api/client'
 
 export type StaffStatus = 'invited' | 'active' | 'disabled'
 
@@ -20,12 +20,7 @@ export interface Role {
   permissions: string[]
 }
 
-export interface Pagination {
-  page: number
-  per_page: number
-  total: number
-  total_pages: number
-}
+export type { Pagination } from '../../shared/api/client'
 
 export interface StaffFilters {
   status?: string

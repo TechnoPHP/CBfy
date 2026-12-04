@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, type InputHTMLAttributes } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type InputHTMLAttributes,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react'
 
 /**
  * Accessible form building blocks: every field has a visible label, its error is linked with
@@ -65,6 +72,96 @@ export function FormError({ message, fields = {} }: FormErrorProps) {
           ))}
         </ul>
       ) : null}
+    </div>
+  )
+}
+
+interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'> {
+  label: string
+  options: Array<{ value: string; label: string }>
+  errors?: string[] | undefined
+  hint?: string
+  placeholder?: string
+}
+
+export function SelectField({ label, options, errors = [], hint, placeholder, className, ...select }: SelectFieldProps) {
+  const id = useId()
+  const describedBy = [hint ? `${id}-hint` : null, errors.length > 0 ? `${id}-error` : null].filter(Boolean).join(' ')
+  return (
+    <div className={className ?? 'mb-3'}>
+      <label className="form-label" htmlFor={id}>
+        {label}
+      </label>
+      <select
+        id={id}
+        className={`form-select${errors.length > 0 ? ' is-invalid' : ''}`}
+        aria-invalid={errors.length > 0 ? true : undefined}
+        aria-describedby={describedBy === '' ? undefined : describedBy}
+        {...select}
+      >
+        {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      {hint ? (
+        <div id={`${id}-hint`} className="form-text">
+          {hint}
+        </div>
+      ) : null}
+      {errors.length > 0 ? (
+        <div id={`${id}-error`} className="invalid-feedback">
+          {errors.join(' ')}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+interface TextAreaFieldProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'> {
+  label: string
+  errors?: string[] | undefined
+}
+
+export function TextAreaField({ label, errors = [], className, ...area }: TextAreaFieldProps) {
+  const id = useId()
+  return (
+    <div className={className ?? 'mb-3'}>
+      <label className="form-label" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        className={`form-control${errors.length > 0 ? ' is-invalid' : ''}`}
+        aria-invalid={errors.length > 0 ? true : undefined}
+        aria-describedby={errors.length > 0 ? `${id}-error` : undefined}
+        {...area}
+      />
+      {errors.length > 0 ? (
+        <div id={`${id}-error`} className="invalid-feedback">
+          {errors.join(' ')}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+interface CheckboxFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'type'> {
+  label: string
+  errors?: string[] | undefined
+}
+
+export function CheckboxField({ label, errors = [], className, ...input }: CheckboxFieldProps) {
+  const id = useId()
+  return (
+    <div className={className ?? 'form-check mb-2'}>
+      <input id={id} type="checkbox" className={`form-check-input${errors.length > 0 ? ' is-invalid' : ''}`} {...input} />
+      <label className="form-check-label" htmlFor={id}>
+        {label}
+      </label>
+      {errors.length > 0 ? <div className="invalid-feedback">{errors.join(' ')}</div> : null}
     </div>
   )
 }

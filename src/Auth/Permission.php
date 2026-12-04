@@ -29,6 +29,14 @@ final class Permission
     public const AUDIT_VIEW = 'audit.view';
     /** Own account: profile, change own password. Every active staff user has it. */
     public const ACCOUNT_SELF = 'account.self';
+    /** Phase 04: see store settings (profile, addresses, regional, storefront status, history). */
+    public const SETTINGS_VIEW = 'settings.view';
+    /** Phase 04: change store settings. */
+    public const SETTINGS_MANAGE = 'settings.manage';
+    /** Phase 04: see integrations and their safe status (never secrets). */
+    public const INTEGRATIONS_VIEW = 'integrations.view';
+    /** Phase 04: change integrations, replace/remove credentials, run connection tests. */
+    public const INTEGRATIONS_MANAGE = 'integrations.manage';
 
     /**
      * Route marker: any signed-in staff user (no specific permission).
@@ -59,6 +67,26 @@ final class Permission
                 'label' => 'Own account',
                 'group' => 'Account',
                 'description' => 'Sign in, see their own profile and change their own password.',
+            ],
+            self::SETTINGS_VIEW => [
+                'label' => 'View store settings',
+                'group' => 'Store settings',
+                'description' => 'See the store profile, addresses, regional settings, storefront status and history.',
+            ],
+            self::SETTINGS_MANAGE => [
+                'label' => 'Manage store settings',
+                'group' => 'Store settings',
+                'description' => 'Change the store profile, addresses, regional settings and storefront status.',
+            ],
+            self::INTEGRATIONS_VIEW => [
+                'label' => 'View integrations',
+                'group' => 'Integrations',
+                'description' => 'See media storage, email, maps and analytics settings (never passwords).',
+            ],
+            self::INTEGRATIONS_MANAGE => [
+                'label' => 'Manage integrations',
+                'group' => 'Integrations',
+                'description' => 'Change integrations, replace or remove credentials and run connection tests.',
             ],
             self::STAFF_VIEW => [
                 'label' => 'View store admins',

@@ -79,7 +79,7 @@ abstract class AuthTestCase extends TestCase
 
     /**
      * @param string $store ALPHA / BETA.
-     * @param string $method get|post|patch|delete.
+     * @param string $method get|post|patch|put|delete.
      * @param string $path Path.
      * @param array<string, mixed> $data JSON body.
      * @param array<string, string> $cookies Cookies to send.
@@ -117,6 +117,7 @@ abstract class AuthTestCase extends TestCase
             'post' => $this->post($url),
             'patch' => $this->patch($url),
             'delete' => $this->delete($url),
+            'put' => $this->put($url),
         };
     }
 
